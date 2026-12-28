@@ -28,6 +28,23 @@ workflows:
             sdk=$(xcrun --sdk iphoneos --show-sdk-version)
             echo "iPhoneOS SDK $sdk"
             test "${sdk%%.*}" -ge 26
+            # Xcode 26 distributes Metal as an optional component. Probe actual
+            # compiler and linker execution, not only xcrun's tool lookup.
+            mkdir -p build/metal-preflight
+            printf '%s\n' '#include <metal_stdlib>' 'using namespace metal;' 'kernel void studio_probe(device uint *p [[buffer(0)]], uint i [[thread_position_in_grid]]) { p[i] = i; }' > build/metal-preflight/probe.metal
+            metal_probe() {
+              local platform
+              for platform in macosx iphoneos; do
+                xcrun --sdk "$platform" metal -c build/metal-preflight/probe.metal -o "build/metal-preflight/$platform.air" || return 1
+                xcrun --sdk "$platform" metallib "build/metal-preflight/$platform.air" -o "build/metal-preflight/$platform.metallib" || return 1
+                test -s "build/metal-preflight/$platform.metallib" || return 1
+              done
+            }
+            if ! metal_probe; then
+              xcodebuild -downloadComponent metalToolchain
+              metal_probe
+            fi
+            echo 'Metal compilation and linking passed for macOS and iPhoneOS SDKs'
             df -h .
             for tool in git-lfs cmake; do
               command -v "$tool" || brew install "$tool"
