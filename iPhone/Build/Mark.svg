@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<radialGradient id="night" cx=".2" cy="0" r="1.1"><stop stop-color="#32353e"/><stop offset=".75" stop-color="#101115"/><stop offset="1" stop-color="#07080a"/></radialGradient>
+<linearGradient id="edge" x1="0" y1=".1" x2=".8" y2="1"><stop stop-color="#fff1cb"/><stop offset=".35" stop-color="#ffbd72"/><stop offset=".75" stop-color="#ff7922"/><stop offset="1" stop-color="#b52c02"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#c64308"/><stop offset=".44" stop-color="#ff9940"/><stop offset="1" stop-color="#fff0c7"/></linearGradient>
+</defs>
+<path d="M0 0H512V512H0Z" fill="url(#night)"/>
+<g transform="rotate(-37 256 256)" fill="none">
+<rect x="100" y="110" width="312" height="172" rx="86" stroke="url(#edge)" stroke-width="46"/>
+<rect x="100" y="230" width="312" height="172" rx="86" stroke="url(#metal)" stroke-width="46"/>
+<path d="M175 256H337" stroke="#0c0d0e" stroke-width="8" stroke-linecap="round"/>
+</g>
+</svg>
