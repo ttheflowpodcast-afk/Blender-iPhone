@@ -63,3 +63,5 @@ The [Linux source and desktop checks](https://github.com/ttheflowpodcast-afk/Ble
 ## Manual Codemagic build handoff
 
 The repository now contains a manual Codemagic configuration for the unsigned 5.3.1 source build and an [Arabic handoff](dot-codemagic-ar.md). Validated the YAML against the [Codemagic schema](https://codemagic.io/codemagic-schema.json) with Python jsonschema and checked all three script bodies with bash -n. No Codemagic account settings were inspected or changed. No Codemagic run, signing or device launch has been verified. The 120-minute limit may be insufficient for both dependency builds. Confirm the selected image and quota in the account before starting.
+
+The [third macOS 26 attempt](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52327814380/attempts/3) on 24e68a5 ended after 15 minutes on 2026-12-28. GitHub reported that no hosted runner acquired the job. Zero artifacts were returned and Xcode did not start.
