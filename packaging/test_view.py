@@ -52,7 +52,7 @@ def check():
                 print('STUDIO_VIEW_PASS',flush=True)
                 os._exit(0)
         step+=1
-        return 1.
+        return 3.
     except Exception:
         traceback.print_exc()
         os._exit(1)
