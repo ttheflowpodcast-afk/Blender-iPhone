@@ -1,15 +1,23 @@
 name: iPhone Studio unsigned IPA
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Standard Apple silicon runner
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+        default: macos-15
 permissions:
   contents: read
 concurrency:
-  group: studio-iphone
-  cancel-in-progress: true
+  group: iphone-531-${{ github.ref }}-${{ inputs.runner }}
+  cancel-in-progress: false
 jobs:
   device:
-    if: github.event.repository.private == false
-    runs-on: macos-26
+    if: github.event.repository.private == false && (inputs.runner == 'macos-15' || inputs.runner == 'macos-26')
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
@@ -19,6 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
           export DEVELOPER_DIR="$app/Contents/Developer"
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
@@ -27,8 +36,29 @@ jobs:
           git lfs version
           cmake --version
           df -h .
+      - name: Check Swift interface against the iPhoneOS SDK
+        shell: bash
+        run: |
+          set -eo pipefail
+          bash scripts/device.sh swift-only 2>&1 | tee "$RUNNER_TEMP/swift.log"
+      - name: Install missing Blender build prerequisites
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for formula in autoconf automake bison dos2unix flex libtool meson ninja pkgconf yasm; do
+            if ! brew list --versions "$formula" >/dev/null; then
+              brew install "$formula"
+            fi
+            echo "$(brew --prefix "$formula")/bin" >> "$GITHUB_PATH"
+          done
       - name: Build Blender 5.3.1 host and iOS dependencies from source
-        run: bash scripts/source531.sh deps
+        shell: bash
+        run: |
+          set -eo pipefail
+          bash scripts/source531.sh deps 2>&1 | tee "$RUNNER_TEMP/deps.log"
       - name: Compile, link and validate iPhone app
         shell: bash
         run: |
@@ -44,14 +74,19 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: build-log
-          path: ${{ runner.temp }}/device.log
+          path: |
+            ${{ runner.temp }}/swift.log
+            ${{ runner.temp }}/deps.log
+            ${{ runner.temp }}/device.log
           retention-days: 3
           if-no-files-found: ignore
       - name: Store checked unsigned IPA
         uses: actions/upload-artifact@v7
         with:
           name: Blender-5.3.1-iPhone-unsigned
-          path: dist/
+          path: |
+            dist/Blender-5.3.1-iPhone-unsigned.ipa
+            dist/Blender-5.3.1.sha256
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
