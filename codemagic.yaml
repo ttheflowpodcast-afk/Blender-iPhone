@@ -1,0 +1,56 @@
+# Manual build only. Check account minutes and timeout before starting.
+workflows:
+  blender-531-iphone:
+    name: Blender 5.3.1 iPhone unsigned
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: "26.4"
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    scripts:
+      - name: Verify SDK and compile the phone interface
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p build/logs
+          {
+            git rev-parse HEAD
+            test "$(uname -sm)" = "Darwin arm64"
+            xcodebuild -version
+            sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+            echo "iPhoneOS SDK $sdk"
+            test "${sdk%%.*}" -ge 26
+            df -h .
+            for tool in git-lfs cmake; do
+              command -v "$tool" || brew install "$tool"
+            done
+            git lfs install --local
+            git lfs version
+            cmake --version
+            python3 --version
+            bash scripts/device.sh swift-only
+            bash scripts/check.sh
+          } 2>&1 | tee build/logs/preflight.log
+      - name: Build dependencies from the locked Blender sources
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          for formula in autoconf automake bison dos2unix flex libtool meson ninja pkgconf yasm; do
+            brew list --versions "$formula" >/dev/null || brew install "$formula"
+            export PATH="$(brew --prefix "$formula")/bin:$PATH"
+          done
+          git lfs install --skip-repo
+          bash scripts/source531.sh deps 2>&1 | tee build/logs/dependencies.log
+      - name: Build and verify the unsigned iPhone package
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          bash scripts/device.sh 2>&1 | tee build/logs/device.log
+          python3 scripts/verify_ipa.py dist/Blender-5.3.1-iPhone-unsigned.ipa
+          (cd dist && shasum -a 256 -c Blender-5.3.1.sha256)
+    artifacts:
+      - dist/Blender-5.3.1-iPhone-unsigned.ipa
+      - dist/Blender-5.3.1.sha256
+      - build/logs/*.log
