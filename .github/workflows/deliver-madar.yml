@@ -1,0 +1,32 @@
+name: Verify and attach Madar preview
+on:
+  push:
+    branches: [delivery/madar-1.0-preview]
+    paths: [.github/workflows/deliver-madar.yml]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the app, source and example
+        run: |
+          set -euo pipefail
+          (cd delivery && sha256sum -c SHA256SUMS.txt)
+          unzip -tq delivery/Madar-1.0-preview.ipa
+          unzip -tq delivery/Madar-source.zip
+          unzip -p delivery/Madar-1.0-preview.ipa Payload/Madar.app/Orbit.mp4 | cmp - iPhone/Resources/Orbit.mp4
+          g++ -std=c++17 iPhone/Tests/layout.cc iPhone/Core/Edit.cc -o "$RUNNER_TEMP/geometry"
+          "$RUNNER_TEMP/geometry"
+      - name: Upload verified files to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view madar-1.0-preview --json isDraft --jq .isDraft)" = true
+          gh release upload madar-1.0-preview delivery/*
