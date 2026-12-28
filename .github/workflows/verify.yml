@@ -16,10 +16,15 @@ jobs:
       - run: bash scripts/check.sh
   swift:
     if: github.event.repository.private == false
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - run: bash scripts/device.sh swift-only
+      - name: Compile Swift for arm64 iPhones
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 \
+            -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header native/Studio.h \
+            -emit-library -static -module-name PhoneStudio ios/*.swift -o "$RUNNER_TEMP/libPhoneStudio.a"
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
