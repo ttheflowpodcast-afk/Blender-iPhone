@@ -47,6 +47,15 @@ workflows:
             brew list --versions "$formula" >/dev/null || brew install "$formula"
             export PATH="$(brew --prefix "$formula")/bin:$PATH"
           done
+          # Alembic explicitly requests CMP0042 OLD. CMake 4 rejects that even
+          # with CMAKE_POLICY_VERSION_MINIMUM. Keep the validated 3.x tool
+          # isolated to dependency recipes; use the runner's CMake for Xcode.
+          python3 -m venv "$PWD/build/cmake-deps"
+          printf '%s\n' 'cmake==3.31.10 --hash=sha256:ad697643a00d9ba85179590a383c4f7401169b55ebf4b8b2938daf28c6bdeb6d' > build/cmake-deps-requirements.txt
+          "$PWD/build/cmake-deps/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r build/cmake-deps-requirements.txt
+          export PATH="$PWD/build/cmake-deps/bin:$PATH"
+          cmake --version | tee build/logs/dependency-toolchain.log
+          test "$(cmake --version | head -1)" = "cmake version 3.31.10"
           git lfs install --skip-repo
           bash scripts/source531.sh deps 2>&1 | tee build/logs/dependencies.log
       - name: Build and verify the unsigned iPhone package
