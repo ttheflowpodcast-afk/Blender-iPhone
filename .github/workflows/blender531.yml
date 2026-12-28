@@ -32,6 +32,8 @@ jobs:
           python3 -m compileall -q vendor/stable/scripts/startup/phone_studio
           cmp studio/viewport.py vendor/stable/scripts/startup/phone_studio/viewport.py
           cmp native/Module.cc vendor/stable/phone/native/Module.cc
+      - name: Compile and exercise patched Blender GHOST touch events
+        run: bash scripts/test-ghost531.sh vendor/stable
   engine:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
@@ -72,9 +74,10 @@ jobs:
           set -euo pipefail
           export XDG_RUNTIME_DIR=$(mktemp -d)
           for size in 390x844 844x390; do
-            HOME=$(mktemp -d) timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp" \
-              "$BLENDER" -t 3 --factory-startup --disable-autoexec --python-exit-code 1 -P tests/phone_view.py | tee "build/$size.log"
+            timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp" \
+              bash scripts/test-view531.sh --view-only | tee "build/$size.log"
             grep -q "VIEW ${size/x/ }" "build/$size.log"
+            grep -q STARTUP_PASS "build/$size.log"
             grep -q PHONE_VIEW_PASS "build/$size.log"
           done
       - uses: actions/upload-artifact@v7
