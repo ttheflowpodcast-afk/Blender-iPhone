@@ -30,3 +30,16 @@ bash scripts/test-view531.sh
 ```
 
 The second command exercises the C++ message queue, trusted startup handlers, actual .blend saves, reimport, render sizes, full-screen Blender view, navigation, selection, camera and new-scene recovery. No Apple runtime is loaded. For the full list of open issues see [status](../docs/status.md).
+
+## GitHub Actions
+
+The [source and desktop workflow](../.github/workflows/blender531.yml) runs on standard Ubuntu runners. After applying the patch, it runs `bash scripts/test-ghost531.sh vendor/stable` to compile and dispatch synthetic events through Blender's GHOST event manager. The separate graphical job uses the verified Linux release. It requires Blender to discover the phone startup package and process queued commands through its own timer.
+
+The [iPhone build workflow](../.github/workflows/ipa.yml) accepts either standard Apple silicon runner. To retry the source build from a GitHub CLI session with workflow access, run this from the repository.
+
+```sh
+gh workflow run ipa.yml --ref fix/iphone-blender-531 -f runner=macos-15
+gh run list --workflow ipa.yml --branch fix/iphone-blender-531 --limit 3
+```
+
+The workflow checks the SDK and Swift interface before compiling dependencies. A successful package check uploads the unsigned IPA and SHA-256 checksum as a workflow artifact for three days. A runner acquisition failure happens before checkout and yields no app or build log. An unsigned app still needs signing and launch tests on a real iPhone.
