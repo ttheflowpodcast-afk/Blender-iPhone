@@ -1,0 +1,89 @@
+name: Blender 5.3.1 source and desktop tests
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/iphone-blender-531']
+    paths:
+      - '.github/workflows/blender531.yml'
+      - 'port/*.patch'
+      - 'scripts/**'
+      - 'studio/**'
+      - 'tests/**'
+      - 'native/**'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Apply iOS patch to Blender v5.3.1 and check startup sources
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+        run: |
+          set -euo pipefail
+          bash scripts/fetch.sh stable
+          python3 scripts/prepare531.py vendor/stable
+          git -C vendor/stable diff --cached --stat
+          python3 -m compileall -q vendor/stable/scripts/startup/phone_studio
+          cmp studio/viewport.py vendor/stable/scripts/startup/phone_studio/viewport.py
+          cmp native/Module.cc vendor/stable/phone/native/Module.cc
+  engine:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install X11 virtual display and software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 libegl1 libxrender1 libxi6 libxkbcommon0 libxfixes3 libxxf86vm1 python3-dev
+      - name: Fetch and verify the locked Linux test binary
+        run: |
+          set -euo pipefail
+          archive=blender-5.3.1-linux-x64.tar.xz
+          sha=$(python3 -c 'import json; print(json.load(open("blender.lock.json"))["stable"]["linux_x64_sha256"])')
+          cd "$RUNNER_TEMP"
+          for origin in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release https://mirrors.dotsrc.org/blender/blender-release; do
+            if curl -fsSL --max-time 180 --retry 1 "$origin/Blender5.3/$archive" -o "$archive" &&
+              echo "$sha  $archive" | sha256sum --check; then break; fi
+          done
+          echo "$sha  $archive" | sha256sum --check
+          tar -xf "$archive"
+          echo "BLENDER=$RUNNER_TEMP/blender-5.3.1-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Test native bridge, scene round trips, animation and Cycles
+        run: |
+          set -euo pipefail
+          bash scripts/check.sh
+          bash scripts/test-engine.sh
+          "$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/motion.py
+          bash scripts/test-bridge.sh | tee build/bridge.log
+          grep -q BRIDGE_PASS build/bridge.log
+      - name: Check portrait and landscape using the live Blender event loop
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          for size in 390x844 844x390; do
+            HOME=$(mktemp -d) timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp" \
+              "$BLENDER" -t 3 --factory-startup --disable-autoexec --python-exit-code 1 -P tests/phone_view.py | tee "build/$size.log"
+            grep -q "VIEW ${size/x/ }" "build/$size.log"
+            grep -q PHONE_VIEW_PASS "build/$size.log"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Blender-5.3.1-Linux-tests
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            build/*.log
+            build/test.*/log
+            build/test.*/reference.png
