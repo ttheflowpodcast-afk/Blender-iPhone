@@ -9,6 +9,9 @@ workflows:
       vars:
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        # CMake 4.x removed legacy policy versions used by locked dependencies (OpenAL 1.23.1).
+        # This initializes each external project cache without changing upstream source versions.
+        CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     scripts:
       - name: Verify SDK and compile the phone interface
         script: |
