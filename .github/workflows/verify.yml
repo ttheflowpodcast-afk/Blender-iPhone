@@ -1,24 +1,25 @@
 name: Studio checks
 on:
   workflow_dispatch:
-    inputs:
-      apple:
-        type: boolean
-        default: false
-        description: Run the unsigned Swift compilation check on a self-hosted Mac
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify.yml', 'ios/*.swift', 'native/Studio.h', 'tests/**', 'studio/**']
 permissions:
   contents: read
 jobs:
   portable:
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - run: bash scripts/check.sh
   swift:
-    if: inputs.apple && github.event.repository.private
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.event.repository.private == false
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - run: bash scripts/device.sh swift-only
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
