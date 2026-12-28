@@ -1,0 +1,39 @@
+name: Build Studio Orbit for iPhone
+on:
+  push:
+    branches: [feature/studio-2-ios-native]
+    paths: ['.github/workflows/orbit.yml']
+permissions:
+  contents: write
+jobs:
+  orbit:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build arm64 UIKit framework and verify package
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-19 lld-19
+          export PATH="/usr/lib/llvm-19/bin:$PATH"
+          bash packaging/Orbit/build.sh
+          bash scripts/check.sh
+          base=https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1
+          curl -fLsS --retry 3 -o upstream.ipa https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa
+          python3 packaging/package.py upstream.ipa Studio-Orbit-2.0-beta1.ipa
+          curl -fLsS --retry 3 -o Blender-source.tar.xz "$base/Blender-source.tar.xz"
+          echo "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f  Blender-source.tar.xz" | sha256sum -c -
+          sha256sum Studio-Orbit-2.0-beta1.ipa Blender-source.tar.xz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Upload to Orbit beta draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=studio-orbit-2.0-beta.1
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          gh release upload "$tag" Studio-Orbit-2.0-beta1.ipa SHA256SUMS.txt Blender-source.tar.xz

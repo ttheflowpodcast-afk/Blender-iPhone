@@ -141,14 +141,15 @@ def open_project(path):
     checked(bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False))
 
 def preview(path,samples=4,size=320,denoise=False):
+    width,height=size if isinstance(size,tuple) else (size,size)
     if path.exists():
         raise FileExistsError(path.name)
     scene = bpy.context.scene
     render = scene.render
     cycles = scene.cycles
     settings = [(render,'engine','CYCLES'),(render,'filepath',str(path)),
-                (render,'resolution_percentage',100),(render,'resolution_x',size),
-                (render,'resolution_y',size),(render.image_settings,'file_format','PNG'),
+                (render,'resolution_percentage',100),(render,'resolution_x',width),
+                (render,'resolution_y',height),(render.image_settings,'file_format','PNG'),
                 (cycles,'samples',samples),(cycles,'device','CPU'),(cycles,'seed',7),
                 (cycles,'use_adaptive_sampling',False),(cycles,'use_denoising',denoise),
                 (render,'use_sequencer',False),(render,'use_compositing',False)]

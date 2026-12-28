@@ -1,0 +1,17 @@
+name: Orbit Apple SDK check
+on:
+  push:
+    branches: [feature/studio-2-ios-native]
+    paths: ['packaging/Orbit/**']
+permissions:
+  contents: read
+jobs:
+  sdk:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: bash packaging/Orbit/build.sh
