@@ -12,6 +12,9 @@ workflows:
         # CMake 4.x removed legacy policy versions used by locked dependencies (OpenAL 1.23.1).
         # This initializes each external project cache without changing upstream source versions.
         CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/vendor/package-cache
     scripts:
       - name: Verify SDK and compile the phone interface
         script: |
