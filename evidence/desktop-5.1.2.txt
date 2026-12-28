@@ -1,0 +1,8 @@
+ROUND_TRIP {'active': 'Cube', 'frame': 1, 'objects': ['Cube', 'Light', 'Camera', 'Plane'], 'missing': []}
+OPERATORS 2460
+CYCLES_CPU low 0.404
+CYCLES_CPU clean 1.7
+CYCLES_CPU half 0.056
+CYCLES_CPU reference 4.691
+ENGINE_PASS
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 02:18:37)

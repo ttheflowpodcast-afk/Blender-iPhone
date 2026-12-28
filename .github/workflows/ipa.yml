@@ -1,0 +1,58 @@
+name: iPhone Studio unsigned IPA
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ipa.yml', 'scripts/device*.sh', 'ios/**', 'native/**', 'scripts/prepare.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-iphone
+  cancel-in-progress: false
+jobs:
+  device:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select iOS 26 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          git lfs version
+          cmake --version
+          df -h .
+      - name: Compile, link and validate iPhone app
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! bash scripts/device.sh > "$RUNNER_TEMP/device.log" 2>&1; then
+            grep -n -E 'error:|CMake Error|Undefined symbols|fatal:|BUILD FAILED' "$RUNNER_TEMP/device.log" | head -50 || true
+            tail -60 "$RUNNER_TEMP/device.log"
+            exit 1
+          fi
+          tail -20 "$RUNNER_TEMP/device.log"
+      - name: Keep build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/device.log
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Store checked unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blender-iPhone-unsigned
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

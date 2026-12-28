@@ -1,0 +1,38 @@
+{
+  "obj": {
+    "export": true,
+    "import": true
+  },
+  "ply": {
+    "export": true,
+    "import": true
+  },
+  "stl": {
+    "export": true,
+    "import": true
+  },
+  "glb": {
+    "export": true,
+    "import": true
+  },
+  "gltf": {
+    "export": true,
+    "import": true
+  },
+  "fbx": {
+    "export": true,
+    "import": true
+  },
+  "usd": {
+    "export": true,
+    "import": true
+  },
+  "usdz": {
+    "export": true,
+    "import": true
+  },
+  "abc": {
+    "export": true,
+    "import": true
+  }
+}

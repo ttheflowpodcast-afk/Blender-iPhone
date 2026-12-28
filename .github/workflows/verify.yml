@@ -1,0 +1,24 @@
+name: Studio checks
+on:
+  workflow_dispatch:
+    inputs:
+      apple:
+        type: boolean
+        default: false
+        description: Run the unsigned Swift compilation check on a self-hosted Mac
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check.sh
+  swift:
+    if: inputs.apple && github.event.repository.private
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/device.sh swift-only

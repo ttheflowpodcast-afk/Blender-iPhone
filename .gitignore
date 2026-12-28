@@ -1,0 +1,9 @@
+build/
+vendor/
+__pycache__/
+*.pyc
+*.ipa
+.DS_Store
+DerivedData/
+
+dist/

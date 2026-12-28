@@ -1,0 +1,205 @@
+{
+  "url": "https://projects.blender.org/blender/blender.git",
+  "stable": {
+    "sha": "6dba84d904e6d8ed72ba6c96396bd0417bf821b5",
+    "commit_date": "2026-12-07T16:20:57+01:00",
+    "dependencies": {
+      "OPENCOLORIO": {
+        "VERSION": "2.5.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v${OPENCOLORIO_VERSION}.tar.gz",
+        "HASH": "41d6b62ac672ed333ebfdcc1108407e0",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      },
+      "OPENIMAGEIO": {
+        "VERSION": "v3.1.16.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/${OPENIMAGEIO_VERSION}.tar.gz",
+        "HASH": "34e4f68d174c6768ce1d035d6f2f072f",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Apache-2.0"
+      },
+      "OPENEXR": {
+        "VERSION": "3.4.10",
+        "URI": "https://github.com/AcademySoftwareFoundation/openexr/archive/v${OPENEXR_VERSION}.tar.gz",
+        "HASH": "8926ba09c4e4cd21c7a0fa2d2b39fa82",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      },
+      "TBB": {
+        "VERSION": "v2022.3.0",
+        "URI": "https://github.com/uxlfoundation/oneTBB/archive/refs/tags/${TBB_VERSION}.tar.gz",
+        "HASH": "2b242c465b194ac8e1451ea1354873ae",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Apache-2.0"
+      },
+      "OPENSUBDIV": {
+        "VERSION": "v3_7_0",
+        "URI": "https://github.com/PixarAnimationStudios/OpenSubdiv/archive/${OPENSUBDIV_VERSION}.tar.gz",
+        "HASH": "470d53c4d4335a601c33a052ce7c33b4",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "TOST-1.0"
+      },
+      "OPENVDB": {
+        "VERSION": "13.0.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/openvdb/archive/v${OPENVDB_VERSION}.tar.gz",
+        "HASH": "7a10f529ed12d9e3ed6d3fd50f157378",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:MPL-2.0"
+      },
+      "FFMPEG": {
+        "VERSION": "8.1",
+        "URI": "http://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.bz2",
+        "HASH": "c07039598df7d64d3c8b42c4e25b1959fc908621c6f6c2946881133f3b27eda2",
+        "HASH_TYPE": "SHA256",
+        "LICENSE": "SPDX:LGPL-2.1-or-later"
+      },
+      "PYTHON": {
+        "VERSION": "3.13.13",
+        "URI": "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tar.xz",
+        "HASH": "3a19dd420883dd599728c9dd07c141e7",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Python-2.0"
+      },
+      "NUMPY": {
+        "VERSION": "2.3.4",
+        "URI": "https://github.com/numpy/numpy/releases/download/v${NUMPY_VERSION}/numpy-${NUMPY_VERSION}.tar.gz",
+        "HASH": "8717ed1828a8a390c454c6636e91c46a",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      }
+    },
+    "submodules": {
+      "lib/linux_arm64": "a478c8bd90f327e8bd26085544c8d41ac22657a9",
+      "lib/linux_x64": "e92f1a54a92c774fbeb0cf51c4652bc510d9a50a",
+      "lib/macos_arm64": "15fb54980d88e6e1a19ae050faf5fbbd1db6364c",
+      "lib/windows_arm64": "16c79115fa29fe455c3192f9af8d8310bfec18dd",
+      "lib/windows_x64": "4d0478217fd7f53e785cdbac95de8f726f35cd55"
+    },
+    "editors": [
+      "space_action",
+      "space_api",
+      "space_buttons",
+      "space_clip",
+      "space_console",
+      "space_file",
+      "space_graph",
+      "space_image",
+      "space_info",
+      "space_nla",
+      "space_node",
+      "space_outliner",
+      "space_project",
+      "space_script",
+      "space_sequencer",
+      "space_spreadsheet",
+      "space_statusbar",
+      "space_text",
+      "space_topbar",
+      "space_userpref",
+      "space_view3d"
+    ],
+    "tag": "v5.3.1",
+    "binary_date": "2026-12-08",
+    "linux_x64_sha256": "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe"
+  },
+  "experimental": {
+    "sha": "a1de44dd54af75a4c8c4a29a5fed2a1334a87446",
+    "commit_date": "2026-07-07T16:03:12+02:00",
+    "dependencies": {
+      "OPENCOLORIO": {
+        "VERSION": "2.5.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v${OPENCOLORIO_VERSION}.tar.gz",
+        "HASH": "41d6b62ac672ed333ebfdcc1108407e0",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      },
+      "OPENIMAGEIO": {
+        "VERSION": "v3.1.7.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/${OPENIMAGEIO_VERSION}.tar.gz",
+        "HASH": "951527a755911320659d4e23bb8e5ad9",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Apache-2.0"
+      },
+      "OPENEXR": {
+        "VERSION": "3.4.3",
+        "URI": "https://github.com/AcademySoftwareFoundation/openexr/archive/v${OPENEXR_VERSION}.tar.gz",
+        "HASH": "d6eb9e877a7cf4d0343c09512c1e2da5",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      },
+      "TBB": {
+        "VERSION": "v2022.3.0",
+        "URI": "https://github.com/uxlfoundation/oneTBB/archive/refs/tags/${TBB_VERSION}.tar.gz",
+        "HASH": "2b242c465b194ac8e1451ea1354873ae",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Apache-2.0"
+      },
+      "OPENSUBDIV": {
+        "VERSION": "v3_7_0",
+        "URI": "https://github.com/PixarAnimationStudios/OpenSubdiv/archive/${OPENSUBDIV_VERSION}.tar.gz",
+        "HASH": "470d53c4d4335a601c33a052ce7c33b4",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "TOST-1.0"
+      },
+      "OPENVDB": {
+        "VERSION": "13.0.0",
+        "URI": "https://github.com/AcademySoftwareFoundation/openvdb/archive/v${OPENVDB_VERSION}.tar.gz",
+        "HASH": "7a10f529ed12d9e3ed6d3fd50f157378",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:MPL-2.0"
+      },
+      "FFMPEG": {
+        "VERSION": "7.1.1",
+        "URI": "http://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.bz2",
+        "HASH": "0c8da2f11579a01e014fc007cbacf5bb4da1d06afd0b43c7f8097ec7c0f143ba",
+        "HASH_TYPE": "SHA256",
+        "LICENSE": "SPDX:LGPL-2.1-or-later"
+      },
+      "PYTHON": {
+        "VERSION": "3.13.9",
+        "URI": "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tar.xz",
+        "HASH": "516aabdf3de01eeefb6de1aacf9df810",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:Python-2.0"
+      },
+      "NUMPY": {
+        "VERSION": "2.3.4",
+        "URI": "https://github.com/numpy/numpy/releases/download/v${NUMPY_VERSION}/numpy-${NUMPY_VERSION}.tar.gz",
+        "HASH": "8717ed1828a8a390c454c6636e91c46a",
+        "HASH_TYPE": "MD5",
+        "LICENSE": "SPDX:BSD-3-Clause"
+      }
+    },
+    "submodules": {
+      "lib/ios_arm64": "393201c7c8525941553f6a96e19b909d6b3bfc4f",
+      "lib/linux_x64": "70f181411c1ff25e44fc45efe222959eb17e5948",
+      "lib/macos_arm64": "a241b115326cded61d5b8507d0597d83b9b8b4ec",
+      "lib/windows_arm64": "5fee5723b79c5f026fca5f2310319e0075c6c412",
+      "lib/windows_x64": "17e87e0869383bcf1dd8339502e6008b7c0c8eb0"
+    },
+    "editors": [
+      "space_action",
+      "space_api",
+      "space_buttons",
+      "space_clip",
+      "space_console",
+      "space_file",
+      "space_graph",
+      "space_image",
+      "space_info",
+      "space_nla",
+      "space_node",
+      "space_outliner",
+      "space_script",
+      "space_sequencer",
+      "space_spreadsheet",
+      "space_statusbar",
+      "space_text",
+      "space_topbar",
+      "space_userpref",
+      "space_view3d"
+    ],
+    "branch": "ios",
+    "version": "5.1.2"
+  }
+}

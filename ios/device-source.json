@@ -1,0 +1,8 @@
+{
+  "version": "5.2.0",
+  "source": "2bc556e58e82eb3a801895f2cb1881c0267e5cd5",
+  "archive": "https://github.com/ReiAyanami0/Blender-IOS/releases/download/source/Blender-source.tar.xz",
+  "sha256": "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f",
+  "ios_arm64": "393201c7c8525941553f6a96e19b909d6b3bfc4f",
+  "macos_arm64": "a3e20428fb0ab2231903608cdca90301e130dbfc"
+}
