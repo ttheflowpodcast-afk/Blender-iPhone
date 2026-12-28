@@ -12,6 +12,43 @@ SHA = "6dba84d904e6d8ed72ba6c96396bd0417bf821b5"
 PATCH = ROOT / "port/Blender-5.3.1-ios.patch"
 
 
+def configure_apple_dependency_downloads(source):
+    """Avoid fetching Intel-only source archives on Apple; retain all build targets."""
+    cmake = source / "build_files/build_environment/cmake"
+    download = cmake / "download.cmake"
+    data = download.read_text()
+    # These sources are consumed only by the non-Apple IGC/oneAPI targets in
+    # the locked build_environment/CMakeLists.txt. Ordinary LLVM and the
+    # unrelated shader/Vulkan SPIR-V archives remain unchanged.
+    for dependency in (
+        "LEVEL_ZERO", "DPCPP", "VCINTRINSICS", "OPENCLHEADERS", "ICDLOADER",
+        "EMHASH", "DPCPP_SPIRV_HEADERS", "UNIFIED_MEMORY_FRAMEWORK",
+        "PARALLEL_HASHMAP", "HWLOC", "IGC", "IGC_LLVM", "IGC_OPENCL_CLANG",
+        "IGC_VCINTRINSICS", "IGC_SPIRV_HEADERS", "IGC_SPIRV_TOOLS",
+        "IGC_SPIRV_TRANSLATOR", "GMMLIB", "OCLOC",
+    ):
+        line = f"download_source({dependency})\n"
+        if data.count(line) != 1:
+            raise ValueError(f"Unexpected download recipe for {dependency}")
+        data = data.replace(line, f"if(NOT APPLE)\n  {line}endif()\n")
+    download.write_text(data)
+
+    # Host and iOS builds can use the same version-locked source archives.
+    # Only the archives are shared, never the platform binaries or build caches.
+    options = cmake / "options.cmake"
+    data = options.read_text()
+    anchor = 'file(TO_CMAKE_PATH ${PACKAGE_DIR} PACKAGE_DIR)'
+    if data.count(anchor) != 1:
+        raise ValueError("Unexpected package directory recipe")
+    data = data.replace(anchor, '''if(APPLE AND DEFINED ENV{BLENDER_SHARED_PACKAGE_DIR})
+  set(PACKAGE_DIR "$ENV{BLENDER_SHARED_PACKAGE_DIR}" CACHE PATH "Shared source archive directory" FORCE)
+  set(FORCE_CHECK_HASH ON CACHE BOOL "Validate every cached source archive" FORCE)
+  file(MAKE_DIRECTORY "${PACKAGE_DIR}")
+endif()
+''' + anchor)
+    options.write_text(data)
+
+
 def prepare(source):
     def git(*args):
         return subprocess.check_output(["git", "-C", source, *args], text=True).strip()
@@ -25,6 +62,7 @@ def prepare(source):
         raise ValueError("Build fresh dependencies after applying the platform patch")
     for flags in (["--check"], []):
         git("apply", "--whitespace=nowarn", "--index", *flags, str(PATCH))
+    configure_apple_dependency_downloads(source)
     if "security find-identity" in (source / "source/creator/CMakeLists.txt").read_text():
         raise ValueError("Unexpected automatic signing in the unsigned build")
     for src, dst in (("native", "phone/native"), ("studio", "scripts/startup/phone_studio")):
