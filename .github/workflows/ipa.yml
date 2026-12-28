@@ -1,8 +1,5 @@
 name: iPhone Studio unsigned IPA
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/ipa.yml', 'scripts/device*.sh', 'ios/**', 'native/**', 'scripts/prepare.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +27,8 @@ jobs:
           git lfs version
           cmake --version
           df -h .
+      - name: Build Blender 5.3.1 host and iOS dependencies from source
+        run: bash scripts/source531.sh deps
       - name: Compile, link and validate iPhone app
         shell: bash
         run: |
@@ -51,7 +50,7 @@ jobs:
       - name: Store checked unsigned IPA
         uses: actions/upload-artifact@v7
         with:
-          name: Blender-iPhone-unsigned
+          name: Blender-5.3.1-iPhone-unsigned
           path: dist/
           if-no-files-found: error
           retention-days: 3

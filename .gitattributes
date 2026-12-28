@@ -1,0 +1,2 @@
+# Preserve whitespace of nested unified diffs and upstream context.
+port/*.patch -text -whitespace

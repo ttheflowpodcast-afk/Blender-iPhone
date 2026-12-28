@@ -9,6 +9,8 @@ from . import projects,actions,motion
 POOL=ThreadPoolExecutor(max_workers=1)
 pending=None
 revision=0
+ready=False
+view_error=None
 
 def workspace():
     return Path(os.environ['HOME'])/'Library'/'Application Support'/'PhoneStudio'
@@ -21,11 +23,15 @@ def inside(folder,name):
     return p
 
 def run(cmd):
-    global revision
+    global revision,ready
     root=workspace()
     library=root/'Projects'
     library.mkdir(parents=True,exist_ok=True)
     op=cmd['op']
+    if op=='ready':
+        if view_error:
+            raise ValueError(view_error)
+        return dict(ready=ready, engine=bpy.app.version_string)
     if op=='list':
         entries=sorted((p for p in library.rglob('*') if p.suffix.lower()=='.blend'
                         and not p.relative_to(library).parts[0].startswith('.')),
@@ -35,15 +41,23 @@ def run(cmd):
         return actions.scene_info()
     if cmd.get('rev')!=revision:
         raise ValueError('Refresh scene')
+    if op in ('pan','zoom','orbit','pick','focus','viewCamera','aspect'):
+        from . import viewport
+        viewport.navigate(cmd)
+        return {'active':bpy.context.active_object.name if bpy.context.active_object else ''}
     if op=='open':
         p=inside('Projects',cmd['name'])
         if p.suffix.lower()!='.blend':
             raise ValueError('Select a blend')
         actions.open_project(p)
+        ready=False
         revision+=1
+        return {}  # Blender replaces window and scene references until the next event tick.
     elif op=='new':
         actions.checked(bpy.ops.wm.read_homefile(use_factory_startup=True))
+        ready=False
         revision+=1
+        return {}  # Blender replaces window and scene references until the next event tick.
     elif op=='save':
         if bpy.data.version[:2]>bpy.app.version[:2]:
             raise ValueError('Newer Blender project. Save disabled to avoid data loss')
@@ -58,7 +72,7 @@ def run(cmd):
         return {'file':str(path.relative_to(root))}
     elif op=='preview':
         path=root/(uuid.uuid4().hex+'.png')
-        actions.preview(path)
+        actions.preview(path,size=None)
         return {'file':path.name}
     elif op=='capture':
         scene=bpy.context.scene
@@ -89,7 +103,14 @@ def transfer(token,cmd):
     return {'file':out.name}
 
 def tick():
-    global pending
+    global pending,ready,view_error
+    if not ready and not bpy.app.background:
+        try:
+            from . import viewport
+            ready=viewport.prepare()
+            view_error=None
+        except Exception as exc:
+            view_error=str(exc)[:160]
     token=None
     try:
         if pending:
@@ -101,7 +122,7 @@ def tick():
         else:
             item=bridge.receive()
             if not item:
-                return .05
+                return 1/60
             token,raw=item
             if bridge.cancelled(token):
                 raise InterruptedError()
@@ -115,7 +136,7 @@ def tick():
         if token:
             message=str(exc) if isinstance(exc,ValueError) else type(exc).__name__
             bridge.complete(token,json.dumps(dict(error=message,rev=revision)))
-    return .03
+    return 1/60
 
 def register():
     bpy.utils.register_class(actions.STUDIO_OT_translate)

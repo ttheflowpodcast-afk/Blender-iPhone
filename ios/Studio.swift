@@ -29,6 +29,7 @@ enum Command: String, CaseIterable {
 }
 
 struct Reply: Decodable {
+    let ready: Bool?
     let rev: Int?
     let error: String?
     let active: String?
@@ -49,7 +50,23 @@ struct Reply: Decodable {
     @Published var error: String?
     @Published var file: URL?
     @Published var busy = false
-    @Published var panel = true
+    @Published var panel = false
+    @Published var ready = false
+    private var pendingView: (String, [String:Double])?
+
+    // Coalesce incremental motion while Blender is processing the previous sample.
+    func navigate(_ op: String, _ values: [String:Double]) {
+        guard ready && !panel else { return }
+        if !busy { submit(op, values); return }
+        guard ["zoom", "orbit", "pan"].contains(working) else { return }
+        var total = values
+        if let (last, prior) = pendingView, last == op {
+            for (key, value) in prior {
+                total[key] = key == "scale" ? (values[key] ?? 1) * value : (values[key] ?? 0) + value
+            }
+        }
+        pendingView = (op, total)
+    }
     @Published var index = 0
     private var revision = 0
     private var token: UInt64 = 0
@@ -86,7 +103,8 @@ struct Reply: Decodable {
                         cancel()
                         error = label("Engine delayed. Waiting for cancellation.","تأخر المحرك. بانتظار الإلغاء.")
                     }
-                    try? await Task.sleep(for: .milliseconds(50))
+                    let interval = ["zoom","pan","orbit"].contains(working) ? 8 : 35
+                    try? await Task.sleep(for: .milliseconds(interval))
                 }
             }
         } catch { self.error = error.localizedDescription }
@@ -98,14 +116,25 @@ struct Reply: Decodable {
 
     func apply(_ reply: Reply) {
         if let r = reply.rev { revision = r }
-        if let issue = reply.error { error = issue; return }
+        if let issue = reply.error { pendingView = nil; error = issue; return }
+        if let visible = reply.ready { ready = visible; return }
         if let a = reply.active { active = a }
         if let f = reply.frame { frame = f }
         if let items = reply.projects { projects = items }
         if let items = reply.objects { objects = items }
         if let items = reply.missing { missing = items }
         if let path = reply.file { file = root.appendingPathComponent(path); panel = true }
-        if working == "open" || working == "new" { panel = false; file = nil }
+        if working == "open" || working == "new" {
+            panel = false
+            file = nil
+            ready = false
+            active = ""
+            objects = []
+        }
+        if let (op, delta) = pendingView {
+            pendingView = nil
+            navigate(op, delta)
+        }
         if working == "save" { submit("list") }
     }
 

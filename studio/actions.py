@@ -146,9 +146,16 @@ def preview(path,samples=4,size=320,denoise=False):
     scene = bpy.context.scene
     render = scene.render
     cycles = scene.cycles
+    if size is None:
+        # Preserve the camera gate and keep the preview small on a phone.
+        scale = min(1, 320 / max(render.resolution_x, render.resolution_y))
+        width, height = (max(4, round(side * scale))
+                         for side in (render.resolution_x, render.resolution_y))
+    else:
+        width = height = size
     settings = [(render,'engine','CYCLES'),(render,'filepath',str(path)),
-                (render,'resolution_percentage',100),(render,'resolution_x',size),
-                (render,'resolution_y',size),(render.image_settings,'file_format','PNG'),
+                (render,'resolution_percentage',100),(render,'resolution_x',width),
+                (render,'resolution_y',height),(render.image_settings,'file_format','PNG'),
                 (cycles,'samples',samples),(cycles,'device','CPU'),(cycles,'seed',7),
                 (cycles,'use_adaptive_sampling',False),(cycles,'use_denoising',denoise),
                 (render,'use_sequencer',False),(render,'use_compositing',False)]

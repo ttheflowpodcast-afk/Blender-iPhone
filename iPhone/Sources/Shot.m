@@ -1,6 +1,16 @@
 #import "Platform.h"
 static NSArray *values(Pose p){return @[@(p.zoom),@(p.x),@(p.y)];}
 static Pose unpack(NSArray *a){return (Pose){[a[0] doubleValue],[a[1] doubleValue],[a[2] doubleValue]};}
+static BOOL validEdit(NSArray *data){
+    if(![data isKindOfClass:NSArray.class] || data.count!=7)return NO;
+    for(int i=0;i<5;i++)if(![data[i] isKindOfClass:NSNumber.class])return NO;
+    for(int i=5;i<=6;i++){
+        NSArray *pose=data[i];
+        if(![pose isKindOfClass:NSArray.class] || pose.count!=3)return NO;
+        for(int j=0;j<3;j++)if(![pose[j] isKindOfClass:NSNumber.class])return NO;
+    }
+    return YES;
+}
 @implementation Shot
 +(instancetype)open:(NSString*)key{
     Shot *s=[Shot new];s.key=key;
@@ -15,10 +25,10 @@ static Pose unpack(NSArray *a){return (Pose){[a[0] doubleValue],[a[1] doubleValu
     CGSize raw=s.track.naturalSize;
     CGRect rect=CGRectApplyAffineTransform(R(0,0,raw.width,raw.height),s.track.preferredTransform);
     s.w=rect.size.width;s.h=rect.size.height;
-    if(!(s.w>1&&s.h>1))return nil;
+    if(!(s.w>1&&s.h>1&&s.w<=65536&&s.h<=65536))return nil;
     Edit e=fresh(s.duration);
     NSArray *a=[prefs() objectForKey:keyFor(key)];
-    if(a.count==7){
+    if(validEdit(a)){
         e=(Edit){[a[0] doubleValue],[a[1] doubleValue],[a[2] doubleValue],[a[3] intValue],
                  [a[4] intValue],unpack(a[5]),unpack(a[6])};
         normalize(&e,s.duration,s.fps);

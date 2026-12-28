@@ -30,8 +30,19 @@ z=call(op='export',name=p)['file']
 inbox=runtime.workspace()/'Inbox'
 inbox.mkdir(exist_ok=True)
 shutil.copy(runtime.workspace()/z,inbox/'Reimport.zip')
-assert call(op='import',name='Reimport.zip')['projects']
+imported=call(op='import',name='Reimport.zip')
+assert imported.get('projects'), imported
 assert 'error' not in call(op='material',rgba=[.01,.12,.8,1],rev=1)
 assert 'error' in call(op='open',name='../not.blend',rev=1)
+if bpy.app.version == (5, 3, 1):
+    import struct
+    r=bpy.context.scene.render
+    for w,h in ((1080,1920),(1920,1080)):
+        r.resolution_x,r.resolution_y=w,h
+        result=call(op='preview',rev=1)
+        path=runtime.workspace()/result['file']
+        assert struct.unpack('>II',path.read_bytes()[16:24]) == (w//6,h//6)
+        assert (r.resolution_x,r.resolution_y)==(w,h)
+        print('PREVIEW', w//6, h//6, flush=True)
 runtime.unregister()
 print('BRIDGE_PASS')

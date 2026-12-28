@@ -19,6 +19,20 @@ class TestPackageChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 device(stream)
 
+    def test_wrong_kind_and_truncated_header(self):
+        with self.assertRaises(ValueError):
+            device(self.header(), allowed=(6,8))
+        with self.assertRaises(ValueError):
+            device(io.BytesIO(b'bad'))
+
+    def test_no_legacy_runtime_or_host_interpreter(self):
+        for suffix in ('5.2/scripts/test.py','5.3/python/bin/python3.13'):
+            f=io.BytesIO()
+            with zipfile.ZipFile(f,'w') as z:
+                z.writestr('Payload/Blender.app/Assets/'+suffix,b'wrong')
+            with self.assertRaisesRegex(ValueError, 'Legacy runtime'):
+                verify(f)
+
     def test_bad_command_size(self):
         stream=self.header()
         stream.truncate(51)

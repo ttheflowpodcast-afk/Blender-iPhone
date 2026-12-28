@@ -8,27 +8,25 @@ if [[ -n "${DEVELOPER_DIR:-}" ]] && [[ "$(xcode-select -p)" != "$DEVELOPER_DIR" 
   echo "Ensure Xcode 26 is the active developer directory for host tools."
 fi
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
-build="$PWD/build/iphone52"
+build="$PWD/build/iphone531"
 mkdir -p "$build"
 swiftlib="$build/libPhoneStudio.a"
 xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 \
  -sdk "$sdk" -import-objc-header native/Studio.h -emit-library -static -module-name PhoneStudio ios/*.swift -o "$swiftlib"
 if [[ "${1:-}" == swift-only ]]; then exit 0; fi
-bash scripts/device-source.sh
-src="$PWD/vendor/phone52"
-stamp=$(cat scripts/prepare.py ios/device-source.json studio/*.py native/* | shasum -a 256)
-if [[ ! -e "$src/.studio-stamp" ]]; then
-  python3 scripts/prepare.py "$src"
-  echo "$stamp" > "$src/.studio-stamp"
+bash scripts/source531.sh
+src="$PWD/vendor/phone531"
+if [[ ! -f "$src/lib/ios_arm64/python/lib/libpython3.13.a" ]]; then
+  echo "Missing 5.3 iOS dependencies. Build from source with bash scripts/source531.sh deps." >&2
+  exit 69
 fi
-test "$(cat "$src/.studio-stamp")" = "$stamp" || { echo "Preserve your previous vendor/phone52 and start with a clean checkout."; exit 1; }
 sdkdir="$(dirname "$sdk")"
 cmake -S "$src" -B "$build" -G Xcode -DAPPLE_TARGET_DEVICE=ios -DWITH_APPLE_CROSSPLATFORM=ON \
  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 \
  -DCMAKE_FIND_ROOT_PATH="$sdkdir;$(dirname "$sdkdir");$src/lib/ios_arm64" \
  -DCMAKE_BUILD_TYPE=Release -DSTUDIO_SWIFT_LIB="$swiftlib" -DWITH_PYTHON=ON -DWITH_PYTHON_SECURITY=ON \
  -DCMAKE_XCODE_GENERATE_SCHEME=ON -DBLENDER_BUNDLE_IDENTIFIER=org.localstudio.iphone \
- -DWITH_METAL_BACKEND=ON -DWITH_CYCLES=ON -DWITH_CYCLES_DEVICE_METAL=OFF \
+ -DWITH_DRACO=OFF -DWITH_INPUT_NDOF=OFF -DWITH_METAL_BACKEND=ON -DWITH_CYCLES=ON -DWITH_CYCLES_DEVICE_METAL=OFF \
  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
 project="$build/Blender.xcodeproj"
 xcodebuild -list -project "$project"
@@ -41,9 +39,11 @@ done
 xcodebuild -project "$project" -scheme blender -configuration Release -sdk iphoneos \
   -destination 'generic/platform=iOS' -jobs "$(sysctl -n hw.ncpu)" -xcconfig "$PWD/ios/Studio.xcconfig" \
   COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY= ARCHS=arm64 build
-app=$(find "$build" -type d -name Blender.app -path '*iphoneos*' -prune -print -quit)
-if [[ -z "$app" ]]; then app=$(find "$build" -name Blender.app -type d -exec test -f '{}/Blender' \; -print -quit); fi
-test -n "$app"
+install_root=$(mktemp -d "$build/install.XXXXXX")
+cmake --install "$build" --config Release --prefix "$install_root"
+app="$install_root/Blender.app"
+test -f "$app/Assets/5.3/scripts/startup/phone_studio/runtime.py"
+cp iPhone/Resources/Icon60*.png "$app/"
 test -x "$app/Blender"
 xcrun vtool -show-build "$app/Blender"
 xcrun otool -L "$app/Blender"
@@ -51,9 +51,9 @@ mkdir -p dist
 stage=$(mktemp -d "$build/ipa.XXXXXX")
 mkdir "$stage/Payload"
 ditto "$app" "$stage/Payload/Blender.app"
-out="$PWD/dist/Blender-iPhone-unsigned.ipa"
+out="$PWD/dist/Blender-5.3.1-iPhone-unsigned.ipa"
 test ! -e "$out" || { echo "Move the previous IPA out of dist first."; exit 1; }
 (cd "$stage" && zip -qry app.ipa Payload)
 python3 scripts/verify_ipa.py "$stage/app.ipa"
 mv "$stage/app.ipa" "$out"
-(cd dist && shasum -a 256 Blender-iPhone-unsigned.ipa > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+(cd dist && shasum -a 256 Blender-5.3.1-iPhone-unsigned.ipa > Blender-5.3.1.sha256 && shasum -a 256 -c Blender-5.3.1.sha256)

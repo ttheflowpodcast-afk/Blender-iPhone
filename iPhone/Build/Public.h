@@ -224,6 +224,8 @@ extern int UIApplicationMain(int,char **,NSString*,NSString*);
 @end
 @interface UIViewController(Extra)
 -(void)viewDidLoad;
+-(void)viewDidAppear:(BOOL)animated;
+-(void)viewDidDisappear:(BOOL)animated;
 -(void)viewDidLayoutSubviews;
 -(void)viewSafeAreaInsetsDidChange;
 -(void)dismissViewControllerAnimated:(BOOL)animated completion:(void(^)(void))b;

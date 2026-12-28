@@ -34,9 +34,13 @@ static UIImage *symbol(NSString *key,double size){
 static void glyph(UIView *v,CGRect r,NSString *key,UIColor *tint){
     UIImageView *iv=picture(v,r,symbol(key,20));iv.contentMode=1;iv.tintColor=tint;
 }
+static NSString *textPreference(NSString *key){
+    id value=[prefs() objectForKey:key];
+    return [value isKindOfClass:NSString.class]?value:nil;
+}
 static NSString *titleFor(NSString *key){
     if([key isEqualToString:@"demo"])return T("Solar Knot","العقدة الشمسية");
-    return [prefs() objectForKey:[@"title." stringByAppendingString:key]]?:key;
+    return textPreference([@"title." stringByAppendingString:key])?:key;
 }
 static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationWithBlock:block];}
 
@@ -69,8 +73,24 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
     feedback=[UISelectionFeedbackGenerator new];
     jobs=[NSOperationQueue new];jobs.maxConcurrentOperationCount=1;
     NSArray *existing=[prefs() objectForKey:@"clips"];
-    clips=existing?[NSMutableArray arrayWithArray:existing]:[NSMutableArray new];
-    timer=[NSTimer scheduledTimerWithTimeInterval:1./30 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+    clips=[NSMutableArray new];
+    if([existing isKindOfClass:NSArray.class]){
+        for(NSUInteger i=0;i<existing.count;i++){
+            NSString *key=existing[i];
+            if(![key isKindOfClass:NSString.class]||![key.lastPathComponent isEqualToString:key])continue;
+            NSString *ext=key.pathExtension.lowercaseString;
+            if([ext isEqualToString:@"mp4"]||[ext isEqualToString:@"mov"])[clips addObject:key];
+        }
+    }
+}
+-(void)viewDidAppear:(BOOL)animated{
+    [super viewDidAppear:animated];
+    if(!timer)timer=[NSTimer scheduledTimerWithTimeInterval:1./30 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+}
+-(void)viewDidDisappear:(BOOL)animated{
+    [super viewDidDisappear:animated];
+    [timer invalidate];timer=nil;
+    if(playing)[self pause];
 }
 -(void)dealloc{[timer invalidate];}
 -(void)pulse:(int)n{
@@ -98,7 +118,16 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
     [super viewDidLayoutSubviews];
     UIEdgeInsets s=self.view.safeAreaInsets;
     double x=s.left,y=s.top,w=self.view.bounds.size.width-s.left-s.right,h=self.view.bounds.size.height-s.top-s.bottom;
-    if(w<300||h<275)return;
+    if(w<=0||h<=0)return;
+    BOOL limited=w<300||h<275||(w<=h&&h<470);
+    if(limited){
+        if(page&&width==0&&height==0)return;
+        [page removeFromSuperview];
+        page=panel(self.view,R(x,y,w,h),ink(),0);
+        label(page,page.bounds,T("Rotate to continue","أدر الهاتف للمتابعة"),17,.3,paper(),1);
+        width=height=0;
+        return;
+    }
     if(!page||x!=x0||y!=y0||width!=w||height!=h){
         width=w;height=h;x0=x;y0=y;
         [self rebuild:NO];
@@ -129,7 +158,7 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
     UIView *cover=panel(page,R(landscape&&arabic?w-cw-16:16,start,cw,ch),rgb(23,24,30,1),26);
     picture(cover,cover.bounds,[UIImage imageNamed:@"Solar.jpg"]);
     UIView *tag=glass(cover,R(arabic?cw-140:12,12,128,29));
-    label(tag,tag.bounds,@"BLENDER   5.3.1",11,.46,paper(),1);
+    label(tag,tag.bounds,T("SAMPLE VIDEO","فيديو تجريبي"),11,.46,paper(),1);
     UIView *nameBar=glass(cover,R(10,ch-63,cw-20,53));
     double bw=cw-20;
     label(nameBar,R(arabic?58:16,3,bw-75,28),titleFor(@"demo"),17,.4,paper(),align);
@@ -157,7 +186,7 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
         UIImageView *thumb=picture(row,R(arabic?listW-88:8,8,80,56),[UIImage imageWithContentsOfFile:docs([k stringByAppendingString:@".jpg"])]);
         thumb.layer.cornerRadius=12;
         label(row,R(arabic?54:100,10,listW-154,29),titleFor(k),16,.3,paper(),align);
-        label(row,R(arabic?54:100,39,listW-154,20),[prefs() objectForKey:F(@"info.%@",k)],12,.1,secondary(),align);
+        label(row,R(arabic?54:100,39,listW-154,20),textPreference(F(@"info.%@",k)),12,.1,secondary(),align);
         Tool *item=[self button:row rect:R(arabic?48:0,0,listW-48,72) cmd:k icon:nil title:titleFor(k) active:NO];
         [item setTitle:@"" forState:0];
         Tool *more=[self button:row rect:R(arabic?2:listW-46,14,44,44) cmd:@"remove" icon:@"ellipsis" title:T("Manage","إدارة") active:NO];
@@ -380,6 +409,7 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
         }];return;
     }
     if(IS("remove")){
+        if(button.tag<0||(NSUInteger)button.tag>=clips.count)return;
         NSString *k=clips[button.tag];
         UIAlertController *a=[UIAlertController alertControllerWithTitle:T("Remove local copy?","حذف النسخة المحلية؟") message:titleFor(k) preferredStyle:1];
         [a addAction:[UIAlertAction actionWithTitle:T("Cancel","إلغاء") style:1 handler:nil]];
@@ -431,13 +461,30 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
     NSURL *url=urls.firstObject;if(!url)return;
     NSString *suffix=url.path.pathExtension.lowercaseString;
     NSString *k=[NSUUID.UUID.UUIDString stringByAppendingPathExtension:suffix];
-    if(![NSFileManager.defaultManager copyItemAtURL:url toURL:file(docs(k)) error:0]){
-        [self alert:T("Could not import","تعذر الاستيراد") body:T("Check device storage","تحقق من المساحة المتاحة")];return;
-    }
-    [self open:k imported:url.path.lastPathComponent.stringByDeletingPathExtension];
+    if(!k || busy)return;
+    busy=YES;[self curtain];
+    [jobs addOperationWithBlock:^{
+        BOOL ok=[NSFileManager.defaultManager copyItemAtURL:url toURL:file(docs(k)) error:0];
+        onMain(^{
+            [self->veil removeFromSuperview];self->veil=nil;self->busy=NO;
+            if(ok)[self open:k imported:url.path.lastPathComponent.stringByDeletingPathExtension];
+            else [self alert:T("Could not import","تعذر الاستيراد") body:T("Check device storage","تحقق من المساحة المتاحة")];
+        });
+    }];
 }
 -(void)open:(NSString*)key imported:(NSString*)title{
-    shot=[Shot open:key];
+    if(busy)return;
+    busy=YES;[self curtain];
+    [jobs addOperationWithBlock:^{
+        Shot *loaded=[Shot open:key];
+        onMain(^{
+            [self->veil removeFromSuperview];self->veil=nil;self->busy=NO;
+            [self showShot:loaded key:key imported:title];
+        });
+    }];
+}
+-(void)showShot:(Shot*)loaded key:(NSString*)key imported:(NSString*)title{
+    shot=loaded;
     if(!shot){
         if(title)[NSFileManager.defaultManager removeItemAtURL:file(docs(key)) error:0];
         [self pulse:4];[self alert:T("Cannot open clip","تعذر فتح اللقطة") body:T("Use a local MP4 or MOV video.","اختر فيديو MP4 أو MOV محليًا.")];return;
@@ -467,7 +514,7 @@ static void onMain(void(^block)(void)){[NSOperationQueue.mainQueue addOperationW
             if(title&&imgs.count)[UIImageJPEGRepresentation(imgs[0],.85) writeToFile:docs(F(@"%@.jpg",key)) atomically:YES];
             self->stills=imgs;
             if(!self->full&&self->track){
-                for(NSUInteger i=0;i<imgs.count&&i<8;i++){
+                for(NSUInteger i=0;i<imgs.count&&i<8&&i<self->track.subviews.count;i++){
                     UIImageView *iv=self->track.subviews[i];
                     if([iv isKindOfClass:UIImageView.class])iv.image=imgs[i];
                 }

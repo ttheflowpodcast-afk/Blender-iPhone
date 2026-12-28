@@ -1,3 +1,12 @@
+# Blender 5.3.1 للآيفون | تطوير من المصدر
+
+**لا يوجد ملف IPA جاهز للمحرك 5.3.1 في هذا الفرع.** يحتوي الفرع على تعديلات نقل المحرك إلى iOS وواجهة هاتف واختبارات. نجح اختبار المشاهد على لينكس. ما زال بناء Xcode والتشغيل على جهاز حقيقي قيد التحقق.
+
+[دليل البناء واختبارات المحرك](port/README.md) · [نتائج التحقق](docs/status.md)
+
+<details>
+<summary>أرشيف الإصدارات السابقة، بما فيها معاينة الفيديو المستقلة</summary>
+
 # مدار | Madar 1.0 Preview
 
 **[تنزيل تطبيق الآيفون IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-1.0-preview.ipa)** · [التثبيت والتشغيل](docs/madar-ar.md) · [جميع المرفقات](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-1.0-preview) · [الكود المصدري](iPhone/)
@@ -50,5 +59,7 @@
 - [الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new) · [سجل البناء](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions)
 
 Unofficial project, independent of the Blender Foundation. Integration code under [GPL-2.0-or-later](COPYING). The combined experimental distribution uses [GPL-3.0-or-later](docs/GPL-3.0.txt).
+
+</details>
 
 </details>

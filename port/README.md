@@ -1,0 +1,32 @@
+# Blender 5.3.1 for iPhone — source experiment
+
+No iOS artifact has passed the device gate. The ZIP contains our code, platform patch and build instructions. The scripts retrieve the full upstream checkout and library sources separately.
+
+## Source and licensing
+
+The engine base is the official [Blender v5.3.1](https://projects.blender.org/blender/blender/src/tag/v5.3.1) commit `6dba84d904e6d8ed72ba6c96396bd0417bf821b5`. The patch adapts Apple platform code from the Blender Authors' [iOS source branch](https://projects.blender.org/blender/blender/commit/a1de44dd54af75a4c8c4a29a5fed2a1334a87446). Platform changes were isolated by comparing that branch to v5.1.2, reconciled with the release source and edited for the phone. Neither a 5.2 engine nor an IPA is used by this path. The stable engine version header and dependency version recipes are unchanged. Preserve upstream license notices and source attribution. See [GPL](../docs/GPL-3.0.txt). Audit linked libraries and corresponding source before any redistribution.
+
+## Local build
+
+Use a clean checkout on Apple silicon with Xcode 26, a selected iPhoneOS SDK, Git LFS, Blender's macOS dependency build tools, CMake, Python 3.11+, Ninja, pkg-config and a large local build volume. These are experimental commands. Native compilation, package installation and device testing remain pending.
+
+```sh
+bash scripts/check.sh
+bash scripts/device.sh swift-only
+bash scripts/source531.sh deps
+bash scripts/device.sh
+```
+
+The third command prepares a separate worktree from the locked tag and runs the host and iOS dependency recipes. Use a clean directory for a new source revision. No credentials are needed for signing during the unsigned build. The last command attempts the arm64 build, installs runtime data and checks the unsigned package under dist/. The GitHub Actions device workflow is manual. Neither an installed iPhone app nor a successful hosted build is implied.
+
+## Desktop regression tests
+
+Select the official Linux Blender 5.3.1 executable and run with a display. The test starts and exits a separate Blender process. Set STUDIO_TEST_ROOT to an existing writable temporary directory with more than 64 MiB available. Use an isolated test account.
+
+```sh
+export BLENDER=/absolute/path/to/blender-5.3.1-linux-x64/blender
+bash scripts/test-engine.sh
+bash scripts/test-view531.sh
+```
+
+The second command exercises the C++ message queue, trusted startup handlers, actual .blend saves, reimport, render sizes, full-screen Blender view, navigation, selection, camera and new-scene recovery. No Apple runtime is loaded. For the full list of open issues see [status](../docs/status.md).

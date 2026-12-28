@@ -3,11 +3,11 @@ from pathlib import Path
 import hashlib,plistlib,struct,zipfile
 base=Path(__file__).resolve().parents[1]
 binary=(base/'../build/Madar/Madar').read_bytes()
-dest=base/'../dist/Madar-1.0-preview.ipa'
+dest=base/'../dist/Madar-1.0.1-preview.ipa'
 dest.parent.mkdir(exist_ok=True)
 bundle='Payload/Madar.app/'
 meta=dict(CFBundleIdentifier='studio.madar.iphone.shots',CFBundleName='Madar',
-          CFBundleDisplayName='Madar',CFBundleShortVersionString='1.0.0',CFBundleVersion='1',
+          CFBundleDisplayName='Madar',CFBundleShortVersionString='1.0.1',CFBundleVersion='2',
           CFBundleExecutable='Madar',CFBundlePackageType='APPL',CFBundleInfoDictionaryVersion='6.0',
           UIDeviceFamily=[1],MinimumOSVersion='26.0',CFBundleSupportedPlatforms=['iPhoneOS'],
           CFBundleLocalizations=['ar','en'],CFBundleDevelopmentRegion='en',
