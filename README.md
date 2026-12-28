@@ -1,3 +1,18 @@
+# مدار | Madar 1.0 Preview
+
+**[تنزيل تطبيق الآيفون IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-1.0-preview.ipa)** · [التثبيت والتشغيل](docs/madar-ar.md) · [جميع المرفقات](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-1.0-preview) · [الكود المصدري](iPhone/)
+
+نسخة معاينة مستقلة للآيفون لتحرير لقطات الفيديو محليًا. تشمل القص والسرعة والتأطير المتحرك و9:16 و16:9 وتصدير MP4 وPNG. جرّب لقطة **العقدة الشمسية** المصيّرة في Blender 5.3.1.
+
+**iOS 26 أو أحدث** · **1.3 MB تقريبًا** · **يتطلب توقيعًا شخصيًا**. لم يُختبر التشغيل على آيفون فعلي. لا تحتوي النسخة محرك Blender الكامل ولا تفتح ملفات ‎.blend‎. يمكنك تثبيتها بجانب Studio Orbit.
+
+[مخطط تصميم الشاشات](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-design.png) · [الفيديو التجريبي](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-Orbit.mp4) · [مشهد Blender للكمبيوتر](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-Orbit.blend)
+
+---
+
+<details>
+<summary>الإصدار السابق • Studio Orbit 2.0 β1</summary>
+
 # Studio Orbit 2.0 β1 • Blender على iPhone
 
 **[⬇ تنزيل Studio-Orbit-2.0-beta1.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Studio-Orbit-2.0-beta1.ipa)**　·　**[دليل التثبيت والتشغيل بالعربية](docs/install-ar.md)**　·　[صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.0-beta.1)
@@ -35,3 +50,5 @@
 - [الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new) · [سجل البناء](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions)
 
 Unofficial project, independent of the Blender Foundation. Integration code under [GPL-2.0-or-later](COPYING). The combined experimental distribution uses [GPL-3.0-or-later](docs/GPL-3.0.txt).
+
+</details>
