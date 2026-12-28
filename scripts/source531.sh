@@ -21,6 +21,9 @@ test "$(cat "$src/.studio-stamp")" = "$stamp" || { echo 'Input changed. Preserve
 if [[ "${1:-}" == deps ]]; then
     test "$(uname -sm)" = 'Darwin arm64'
     xcrun --sdk iphoneos --show-sdk-version
+    # Share only locked, hash-verified source archives between host and iOS builds.
+    export BLENDER_SHARED_PACKAGE_DIR="$PWD/vendor/package-cache"
+    mkdir -p "$BLENDER_SHARED_PACKAGE_DIR"
     # Host Python, Meson, etc. are needed by the device dependency recipes.
     make -C "$src" deps
     make -C "$src" deps ios
