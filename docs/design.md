@@ -7,3 +7,11 @@ Reviewed Apple HIG landing page, applying-liquid-glass-to-custom-views and ARWor
 * Focus acceptance — measure unobscured GHOST content after collapsing controls, excluding both safe insets and all engine chrome. 75% is a target pending screenshots.
 
 Review ledger — frontend syntax passed. Real screenshots, transitions, hand-switch layout, reduced transparency, screen-reader order and contrast remain unverified. Inspect at 390×844 pt and rotated with sheets open, then largest text sizes, camera denial, input errors and long names. A desktop render is only scene evidence.
+
+## Studio Orbit · iPhone
+
+The supplied short reference uses a restrained canvas, compact modes, a persistent contextual action and a transient menu. Orbit replaces the gallery and dense desktop strips with a direct 3D workspace, warm orange orbital mark, three native modes and an independent axis ruler. No reference frames or audio are distributed.
+
+A thumb rail in landscape and a lower row in portrait avoid covering the center with a permanent inspector. Press response shrinks controls, panel motion lasts 200 ms and respects Reduce Motion. Reduce Transparency uses solid controls. System selection feedback, soft grip impact, recording impact, throttled timeline ticks and completion warnings have a local opt-out. Keep recordings short and test vibration effects on tracking. Screen rotation and output aspect are distinct.
+
+Hardware acceptance matrix: Arabic and English, left and right hand, 390×844 pt and landscape, reduced motion and transparency, VoiceOver and large text, tracking loss, repeated foreground transitions, picker cancellation, and export failure. UI appearance, touch targets with large text and display zoom, hit testing, 75% focus area and device screenshots are still pending.
