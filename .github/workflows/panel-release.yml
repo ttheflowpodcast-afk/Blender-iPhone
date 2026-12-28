@@ -1,0 +1,36 @@
+name: Verify and attach Studio 5.2 panel files
+on:
+  push:
+    branches: [experimental/ios-5.2-panel]
+    paths: ['.github/workflows/panel-release.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Rebuild and compare every file with the tested package
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o upstream.ipa https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa
+          python3 packaging/package.py upstream.ipa Studio-5.2.ipa
+          python3 packaging/content_digest.py Studio-5.2.ipa | diff - packaging/panel1.digest
+          unzip -tq examples/Studio-Scene.zip
+          curl -fLsS --retry 3 -o Blender-source.tar.xz https://github.com/ReiAyanami0/Blender-IOS/releases/download/source/Blender-source.tar.xz
+          echo "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f  Blender-source.tar.xz" | sha256sum -c -
+          cp examples/Studio-Scene.zip .
+          sha256sum Studio-5.2.ipa Studio-Scene.zip Blender-source.tar.xz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Attach verified files to the unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=studio-5.2-panel.1
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          gh release upload "$tag" Studio-5.2.ipa Studio-Scene.zip SHA256SUMS.txt Blender-source.tar.xz
