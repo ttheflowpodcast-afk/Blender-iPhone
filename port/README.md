@@ -46,3 +46,7 @@ gh run list --workflow ipa.yml --branch fix/iphone-blender-531 --limit 3
 ```
 
 The workflow checks the SDK, Metal toolchain and Swift interface before compiling dependencies. A successful package check uploads the unsigned IPA and SHA-256 checksum as a workflow artifact for three days. A runner acquisition failure happens before checkout and yields no app or build log. An unsigned app still needs signing and launch tests on a real iPhone.
+
+### Staged builds
+
+The workflow uses five dependent jobs. Keep the same architecture and Xcode throughout a run. On a transient runner or network failure, retry failed jobs in the same run before the two-day intermediate archives expire. The final job needs both the native and iPhone library archives. Only the final artifact named `Blender-5.3.1-iPhone-unsigned` contains an installable package after signing. Diagnostic logs and intermediate library archives cannot be installed as apps.
