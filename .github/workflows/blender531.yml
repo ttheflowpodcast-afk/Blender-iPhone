@@ -34,6 +34,8 @@ jobs:
           cmp native/Module.cc vendor/stable/phone/native/Module.cc
       - name: Compile and exercise patched Blender GHOST touch events
         run: bash scripts/test-ghost531.sh vendor/stable
+      - name: Check both Mac host recipes and arm64 device build plans
+        run: python3 tests/apple_hosts.py vendor/stable
   engine:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
