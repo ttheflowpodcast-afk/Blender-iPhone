@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import platform
 import plistlib
 import shutil
 import subprocess
@@ -49,6 +50,30 @@ endif()
     options.write_text(data)
 
 
+def configure_intel_host(source):
+    """Keep the target arm64. Only Mac tools are built and executed on x86_64."""
+    def replace(path, old, new, expected=1):
+        text = path.read_text()
+        if text.count(old) != expected:
+            raise ValueError(f"Unexpected host tool recipe in {path}: {old}")
+        path.write_text(text.replace(old, new))
+
+    cmake = source / "build_files/build_environment/cmake"
+    for recipe, count in {"brotli": 1, "ispc": 2, "llvm": 5, "numpy": 1,
+                          "openimagedenoise": 1, "options": 3, "python": 2}.items():
+        replace(cmake / (recipe + ".cmake"),
+                "${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_arm64/",
+                "${CMAKE_DEPS_CROSSCOMPILE_BUILDDIR}/deps_x64/", count)
+    replace(source / "build_files/cmake/platform/platform_apple.cmake",
+            "${CMAKE_SOURCE_DIR}/lib/macos_arm64", "${CMAKE_SOURCE_DIR}/lib/macos_x64")
+    replace(cmake / "options.cmake",
+            "set(PLATFORM_BUILD_TARGET --build=aarch64-apple-darwin20.0.0)\n",
+            "set(PLATFORM_BUILD_TARGET --build=x86_64-apple-darwin20.0.0)\n")
+    # The Mac-built clang and ISPC must be able to emit AArch64 code.
+    replace(cmake / "llvm.cmake", "set(LLVM_TARGETS X86)",
+            "set(LLVM_TARGETS X86$<SEMICOLON>AArch64$<SEMICOLON>ARM)")
+
+
 def prepare(source):
     def git(*args):
         return subprocess.check_output(["git", "-C", source, *args], text=True).strip()
@@ -63,6 +88,8 @@ def prepare(source):
     for flags in (["--check"], []):
         git("apply", "--whitespace=nowarn", "--index", *flags, str(PATCH))
     configure_apple_dependency_downloads(source)
+    if sys.platform == "darwin" and platform.machine() == "x86_64":
+        configure_intel_host(source)
     if "security find-identity" in (source / "source/creator/CMakeLists.txt").read_text():
         raise ValueError("Unexpected automatic signing in the unsigned build")
     for src, dst in (("native", "phone/native"), ("studio", "scripts/startup/phone_studio")):

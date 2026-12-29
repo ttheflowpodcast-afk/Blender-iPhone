@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if ! command -v xcodebuild >/dev/null; then echo "xcodebuild unavailable. Requires macOS arm64 and Xcode 26+." >&2; exit 69; fi
-test "$(uname -m)" = arm64
+if ! command -v xcodebuild >/dev/null; then echo "xcodebuild unavailable. Requires macOS and Xcode 26+." >&2; exit 69; fi
+test "$(uname -s)" = Darwin
 xcodebuild -version
 if [[ -n "${DEVELOPER_DIR:-}" ]] && [[ "$(xcode-select -p)" != "$DEVELOPER_DIR" ]]; then
   echo "Ensure Xcode 26 is the active developer directory for host tools."
@@ -34,6 +34,7 @@ xcodebuild -project "$project" -target blender_cross_tools_compile -configuratio
 for tool in makesdna makesrna shader_tool; do
   exe="$PWD/vendor/build_ios/build_darwin_tools/Release/bin/$tool"
   file "$exe"
+  xcrun lipo -verify_arch "$(uname -m)" "$exe"
   xcrun vtool -show-build "$exe" | grep MACOS
 done
 xcodebuild -project "$project" -scheme blender -configuration Release -sdk iphoneos \

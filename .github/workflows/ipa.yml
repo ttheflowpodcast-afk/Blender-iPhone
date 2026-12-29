@@ -3,11 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: Standard Apple silicon runner
+        description: Standard macOS runner
         type: choice
         options:
           - macos-15
           - macos-26
+          - macos-26-intel
+          - macos-15-intel
         default: macos-15
 permissions:
   contents: read
@@ -16,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   device:
-    if: github.event.repository.private == false && (inputs.runner == 'macos-15' || inputs.runner == 'macos-26')
+    if: github.event.repository.private == false && (inputs.runner == 'macos-15' || inputs.runner == 'macos-26' || inputs.runner == 'macos-26-intel' || inputs.runner == 'macos-15-intel')
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     steps:
@@ -27,8 +29,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(uname -m)" = arm64
+          uname -sm
           app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          if [[ -d /Applications/Xcode_26.4.1.app ]]; then app=/Applications/Xcode_26.4.1.app; fi
           export DEVELOPER_DIR="$app/Contents/Developer"
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
