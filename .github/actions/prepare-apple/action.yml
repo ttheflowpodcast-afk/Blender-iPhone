@@ -1,0 +1,91 @@
+name: Prepare Apple build host
+description: Select Xcode and prepare the pinned Blender worktree on a fresh runner.
+inputs:
+  stage:
+    description: Stage to prepare
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Select iOS 26 SDK
+      shell: bash
+      run: |
+        set -euo pipefail
+        uname -sm
+        app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+        if [[ -d /Applications/Xcode_26.4.1.app ]]; then app=/Applications/Xcode_26.4.1.app; fi
+        export DEVELOPER_DIR="$app/Contents/Developer"
+        echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+        xcodebuild -version
+        sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+        echo "iPhoneOS SDK $sdk"
+        test "${sdk%%.*}" -ge 26
+        git lfs version
+        cmake --version
+        df -h .
+    - name: Verify Metal compiler and linker for both SDKs
+      shell: bash
+      run: |
+        set -eo pipefail
+        bash scripts/metal-preflight.sh 2>&1 | tee "$RUNNER_TEMP/metal.log"
+    - name: Check Swift interface against the iPhoneOS SDK
+      shell: bash
+      run: |
+        set -eo pipefail
+        bash scripts/device.sh swift-only 2>&1 | tee "$RUNNER_TEMP/swift.log"
+    - if: inputs.stage != 'device'
+      name: Prepare autoconf
+      shell: bash
+      run: bash scripts/mac-tool.sh autoconf
+    - if: inputs.stage != 'device'
+      name: Prepare automake
+      shell: bash
+      run: bash scripts/mac-tool.sh automake
+    - if: inputs.stage != 'device'
+      name: Prepare bison
+      shell: bash
+      run: bash scripts/mac-tool.sh bison
+    - if: inputs.stage != 'device'
+      name: Prepare dos2unix
+      shell: bash
+      run: bash scripts/mac-tool.sh dos2unix
+    - if: inputs.stage != 'device'
+      name: Prepare flex
+      shell: bash
+      run: bash scripts/mac-tool.sh flex
+    - if: inputs.stage != 'device'
+      name: Prepare libtool
+      shell: bash
+      run: bash scripts/mac-tool.sh libtool
+    - if: inputs.stage != 'device'
+      name: Prepare ninja
+      shell: bash
+      run: bash scripts/mac-tool.sh ninja
+    - if: inputs.stage != 'device'
+      name: Prepare pkgconf
+      shell: bash
+      run: bash scripts/mac-tool.sh pkgconf
+    - if: inputs.stage != 'device'
+      name: Prepare yasm
+      shell: bash
+      run: bash scripts/mac-tool.sh yasm
+    - if: inputs.stage != 'device'
+      name: Install isolated CMake and Meson wheels
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The pinned Alembic recipe requires CMP0042 OLD, removed in CMake 4.
+        # Keep the runner's CMake for the subsequent Xcode project generation.
+        {
+          python3 -m venv "$RUNNER_TEMP/cmake-deps"
+          "$RUNNER_TEMP/cmake-deps/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r scripts/deps-cmake.txt
+          export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH"
+          export CMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --version
+          test "$(cmake --version | head -1)" = "cmake version 3.31.10"
+          git lfs install --skip-repo
+          test "$(meson --version)" = "1.9.0"
+        } 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
+    - name: Prepare clean source before restoring libraries
+      shell: bash
+      run: bash scripts/source531.sh

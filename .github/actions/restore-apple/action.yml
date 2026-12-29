@@ -1,0 +1,29 @@
+name: Restore Apple build stage
+description: Verify the archive from a prerequisite job of this workflow run.
+inputs:
+  stage:
+    description: Prerequisite stage
+    required: true
+  artifact:
+    description: Exact artifact ID from prerequisite job
+    required: true
+  digest:
+    description: SHA-256 from prerequisite job
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ID: ${{ inputs.artifact }}
+      run: test -n "$ID"
+    - uses: actions/download-artifact@v8
+      with:
+        artifact-ids: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}
+        merge-multiple: true
+    - shell: bash
+      env:
+        STAGE_SHA256: ${{ inputs.digest }}
+        STAGE: ${{ inputs.stage }}
+      run: bash scripts/stage531.sh restore "$STAGE"

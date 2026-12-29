@@ -10,105 +10,228 @@ on:
           - macos-26
           - macos-26-intel
           - macos-15-intel
-        default: macos-15
+        default: macos-26-intel
 permissions:
   contents: read
 concurrency:
   group: iphone-531-${{ github.ref }}-${{ inputs.runner }}
   cancel-in-progress: false
 jobs:
-  device:
+  host-llvm:
     if: github.event.repository.private == false && (inputs.runner == 'macos-15' || inputs.runner == 'macos-26' || inputs.runner == 'macos-26-intel' || inputs.runner == 'macos-15-intel')
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-apple
+        with:
+          stage: host-llvm
+      - name: Build host-llvm from source
+        timeout-minutes: 310
+        run: bash scripts/build-stage531.sh host-llvm
+      - name: Check and archive host-llvm
+        id: pack
+        run: bash scripts/stage531.sh pack host-llvm
+      - uses: actions/upload-artifact@v7
+        id: store
+        with:
+          name: host-llvm-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/host-llvm.tar.gz
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - name: Keep host-llvm diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log-host-llvm-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/metal.log
+            ${{ runner.temp }}/swift.log
+            ${{ runner.temp }}/prerequisites.log
+            ${{ runner.temp }}/toolchain.log
+            ${{ runner.temp }}/host-llvm.log
+          retention-days: 3
+          if-no-files-found: ignore
+  host-deps:
+    needs: [host-llvm]
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-apple
+        with:
+          stage: host-deps
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-llvm
+          artifact: ${{ needs.host-llvm.outputs.artifact }}
+          digest: ${{ needs.host-llvm.outputs.digest }}
+      - name: Build host-deps from source
+        timeout-minutes: 310
+        run: bash scripts/build-stage531.sh host-deps
+      - name: Check and archive host-deps
+        id: pack
+        run: bash scripts/stage531.sh pack host-deps
+      - uses: actions/upload-artifact@v7
+        id: store
+        with:
+          name: host-deps-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/host-deps.tar.gz
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - name: Keep host-deps diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log-host-deps-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/metal.log
+            ${{ runner.temp }}/swift.log
+            ${{ runner.temp }}/prerequisites.log
+            ${{ runner.temp }}/toolchain.log
+            ${{ runner.temp }}/host-deps.log
+          retention-days: 3
+          if-no-files-found: ignore
+  ios-llvm:
+    needs: [host-llvm, host-deps]
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-apple
+        with:
+          stage: ios-llvm
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-llvm
+          artifact: ${{ needs.host-llvm.outputs.artifact }}
+          digest: ${{ needs.host-llvm.outputs.digest }}
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-deps
+          artifact: ${{ needs.host-deps.outputs.artifact }}
+          digest: ${{ needs.host-deps.outputs.digest }}
+      - name: Build ios-llvm from source
+        timeout-minutes: 310
+        run: bash scripts/build-stage531.sh ios-llvm
+      - name: Check and archive ios-llvm
+        id: pack
+        run: bash scripts/stage531.sh pack ios-llvm
+      - uses: actions/upload-artifact@v7
+        id: store
+        with:
+          name: ios-llvm-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-llvm.tar.gz
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - name: Keep ios-llvm diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log-ios-llvm-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/metal.log
+            ${{ runner.temp }}/swift.log
+            ${{ runner.temp }}/prerequisites.log
+            ${{ runner.temp }}/toolchain.log
+            ${{ runner.temp }}/ios-llvm.log
+          retention-days: 3
+          if-no-files-found: ignore
+  ios-deps:
+    needs: [host-llvm, host-deps, ios-llvm]
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-apple
+        with:
+          stage: ios-deps
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-llvm
+          artifact: ${{ needs.host-llvm.outputs.artifact }}
+          digest: ${{ needs.host-llvm.outputs.digest }}
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-deps
+          artifact: ${{ needs.host-deps.outputs.artifact }}
+          digest: ${{ needs.host-deps.outputs.digest }}
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: ios-llvm
+          artifact: ${{ needs.ios-llvm.outputs.artifact }}
+          digest: ${{ needs.ios-llvm.outputs.digest }}
+      - name: Build ios-deps from source
+        timeout-minutes: 310
+        run: bash scripts/build-stage531.sh ios-deps
+      - name: Check and archive ios-deps
+        id: pack
+        run: bash scripts/stage531.sh pack ios-deps
+      - uses: actions/upload-artifact@v7
+        id: store
+        with:
+          name: ios-deps-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-deps.tar.gz
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - name: Keep ios-deps diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log-ios-deps-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/metal.log
+            ${{ runner.temp }}/swift.log
+            ${{ runner.temp }}/prerequisites.log
+            ${{ runner.temp }}/toolchain.log
+            ${{ runner.temp }}/ios-deps.log
+          retention-days: 3
+          if-no-files-found: ignore
+  device:
+    needs: [host-deps, ios-deps]
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Select iOS 26 SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          uname -sm
-          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
-          if [[ -d /Applications/Xcode_26.4.1.app ]]; then app=/Applications/Xcode_26.4.1.app; fi
-          export DEVELOPER_DIR="$app/Contents/Developer"
-          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
-          xcodebuild -version
-          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
-          echo "iPhoneOS SDK $sdk"
-          test "${sdk%%.*}" -ge 26
-          git lfs version
-          cmake --version
-          df -h .
-      - name: Verify Metal compiler and linker for both SDKs
-        shell: bash
-        run: |
-          set -eo pipefail
-          bash scripts/metal-preflight.sh 2>&1 | tee "$RUNNER_TEMP/metal.log"
-      - name: Check Swift interface against the iPhoneOS SDK
-        shell: bash
-        run: |
-          set -eo pipefail
-          bash scripts/device.sh swift-only 2>&1 | tee "$RUNNER_TEMP/swift.log"
-      - name: Prepare autoconf
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh autoconf
-      - name: Prepare automake
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh automake
-      - name: Prepare bison
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh bison
-      - name: Prepare dos2unix
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh dos2unix
-      - name: Prepare flex
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh flex
-      - name: Prepare libtool
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh libtool
-      - name: Prepare ninja
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh ninja
-      - name: Prepare pkgconf
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh pkgconf
-      - name: Prepare yasm
-        timeout-minutes: 15
-        run: bash scripts/mac-tool.sh yasm
-      - name: Install isolated CMake and Meson wheels
-        timeout-minutes: 5
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The pinned Alembic recipe requires CMP0042 OLD, removed in CMake 4.
-          # Keep the runner's CMake for the subsequent Xcode project generation.
-          {
-            python3 -m venv "$RUNNER_TEMP/cmake-deps"
-            "$RUNNER_TEMP/cmake-deps/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r scripts/deps-cmake.txt
-            export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH"
-            export CMAKE_POLICY_VERSION_MINIMUM=3.5
-            cmake --version
-            test "$(cmake --version | head -1)" = "cmake version 3.31.10"
-            git lfs install --skip-repo
-            test "$(meson --version)" = "1.9.0"
-          } 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
-      - name: Build native macOS tools and libraries
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH" CMAKE_POLICY_VERSION_MINIMUM=3.5
-          df -h .
-          bash scripts/source531.sh host-deps 2>&1 | tee "$RUNNER_TEMP/host.log"
-      - name: Cross-compile Blender dependencies for arm64 iPhoneOS
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH" CMAKE_POLICY_VERSION_MINIMUM=3.5
-          df -h .
-          bash scripts/source531.sh ios-deps 2>&1 | tee "$RUNNER_TEMP/ios.log"
+      - uses: ./.github/actions/prepare-apple
+        with:
+          stage: device
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: host-deps
+          artifact: ${{ needs.host-deps.outputs.artifact }}
+          digest: ${{ needs.host-deps.outputs.digest }}
+      - uses: ./.github/actions/restore-apple
+        with:
+          stage: ios-deps
+          artifact: ${{ needs.ios-deps.outputs.artifact }}
+          digest: ${{ needs.ios-deps.outputs.digest }}
       - name: Compile, link and validate iPhone app
         shell: bash
         run: |
@@ -119,18 +242,16 @@ jobs:
             exit 1
           fi
           tail -20 "$RUNNER_TEMP/device.log"
-      - name: Keep build diagnostics
+      - name: Keep device diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: build-log
+          name: log-device-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/metal.log
             ${{ runner.temp }}/swift.log
             ${{ runner.temp }}/prerequisites.log
             ${{ runner.temp }}/toolchain.log
-            ${{ runner.temp }}/host.log
-            ${{ runner.temp }}/ios.log
             ${{ runner.temp }}/device.log
           retention-days: 3
           if-no-files-found: ignore

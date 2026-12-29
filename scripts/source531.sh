@@ -23,7 +23,8 @@ if [[ ! -e "$src/.studio-stamp" ]]; then
 fi
 test "$(git -C "$src" rev-parse HEAD)" = 6dba84d904e6d8ed72ba6c96396bd0417bf821b5
 test "$(cat "$src/.studio-stamp")" = "$stamp" || { echo 'Input changed. Preserve the old worktree and prepare a clean one.' >&2; exit 1; }
-if [[ "${1:-}" == deps || "${1:-}" == host-deps || "${1:-}" == ios-deps ]]; then
+case "${1:-}" in
+  deps|host-deps|ios-deps|host-llvm|ios-llvm)
     test "$(uname -s)" = Darwin
     xcrun --sdk iphoneos --show-sdk-version
     # Share only locked, hash-verified source archives between host and iOS builds.
@@ -31,12 +32,23 @@ if [[ "${1:-}" == deps || "${1:-}" == host-deps || "${1:-}" == ios-deps ]]; then
     mkdir -p "$BLENDER_SHARED_PACKAGE_DIR"
     bash scripts/fetch-gmp.sh "$BLENDER_SHARED_PACKAGE_DIR"
     # Host Python, Meson, etc. are needed by the device dependency recipes.
-    if [[ $1 != ios-deps ]]; then make -C "$src" deps; fi
+    if [[ $1 == host-llvm ]]; then
+        make -C "$src" deps DEPS_TARGET=external_llvm
+        exit 0
+    fi
+    if [[ $1 == deps || $1 == host-deps ]]; then make -C "$src" deps; fi
     # Override the Darwin CPU default in GNUmakefile for the device build.
     test -x "$src/lib/macos_${host}/python/bin/python3.13"
     if [[ $1 == host-deps ]]; then exit 0; fi
+    if [[ $1 == ios-llvm ]]; then
+        make -C "$src" deps ios DEPS_TARGET=external_llvm CPU=arm64 CROSSCOMPILE_DEPS_INSTALL_DIR="$src/lib/macos_${host}"
+        exit 0
+    fi
     make -C "$src" deps ios CPU=arm64 CROSSCOMPILE_DEPS_INSTALL_DIR="$src/lib/macos_${host}"
     test -f "$src/lib/ios_arm64/python/include/python3.13/Python.h"
     test -f "$src/lib/ios_arm64/python/lib/libpython3.13.a"
     xcrun lipo "$src/lib/ios_arm64/python/lib/libpython3.13.a" -verify_arch arm64
-fi
+    ;;
+  "") ;;
+  *) echo "Unknown dependency stage: $1" >&2; exit 2 ;;
+esac

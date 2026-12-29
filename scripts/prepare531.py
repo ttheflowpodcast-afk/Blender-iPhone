@@ -69,9 +69,34 @@ def configure_intel_host(source):
     replace(cmake / "options.cmake",
             "set(PLATFORM_BUILD_TARGET --build=aarch64-apple-darwin20.0.0)\n",
             "set(PLATFORM_BUILD_TARGET --build=x86_64-apple-darwin20.0.0)\n")
+    # Intel Homebrew installs its tools under /usr/local even when the
+    # device's BLENDER_PLATFORM_ARM setting is true.
+    replace(cmake / "ispc.cmake", "/opt/homebrew/opt/", "/usr/local/opt/", 2)
+    replace(cmake / "osl.cmake", "/opt/homebrew/opt/", "/usr/local/opt/")
+    replace(cmake / "ispc.cmake", "-DARM_ENABLED=Off\n    )\n  endif()\nelseif(UNIX)",
+            "-DARM_ENABLED=On\n    )\n  endif()\nelseif(UNIX)")
     # The Mac-built clang and ISPC must be able to emit AArch64 code.
     replace(cmake / "llvm.cmake", "set(LLVM_TARGETS X86)",
             "set(LLVM_TARGETS X86$<SEMICOLON>AArch64$<SEMICOLON>ARM)")
+
+
+def enable_staged_llvm(source):
+    """Only reuse the LLVM installation supplied by the preceding verified job."""
+    recipe = source / "build_files/build_environment/cmake/llvm.cmake"
+    text = recipe.read_text()
+    begin = "ExternalProject_Add(external_llvm\n"
+    end = "  INSTALL_DIR ${LIBDIR}/llvm\n)"
+    if text.count(begin) != 1 or text.count(end) != 1:
+        raise ValueError("Unexpected LLVM external project")
+    text = text.replace(begin, '''if(APPLE AND DEFINED ENV{STUDIO_VERIFIED_LLVM})
+  if(NOT "$ENV{STUDIO_VERIFIED_LLVM}" STREQUAL "${LIBDIR}/llvm" OR
+     NOT EXISTS "${LIBDIR}/llvm/lib/libLLVMCore.a")
+    message(FATAL_ERROR "Incorrect LLVM stage for ${LIBDIR}")
+  endif()
+  add_custom_target(external_llvm)
+else()
+''' + begin)
+    recipe.write_text(text.replace(end, end + "\nendif()"))
 
 
 def prepare(source):
@@ -88,6 +113,7 @@ def prepare(source):
     for flags in (["--check"], []):
         git("apply", "--whitespace=nowarn", "--index", *flags, str(PATCH))
     configure_apple_dependency_downloads(source)
+    enable_staged_llvm(source)
     if sys.platform == "darwin" and platform.machine() == "x86_64":
         configure_intel_host(source)
     if "security find-identity" in (source / "source/creator/CMakeLists.txt").read_text():
