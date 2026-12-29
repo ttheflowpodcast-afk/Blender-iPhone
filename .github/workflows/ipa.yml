@@ -32,10 +32,17 @@ jobs:
           export DEVELOPER_DIR="$app/Contents/Developer"
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iPhoneOS SDK $sdk"
+          test "${sdk%%.*}" -ge 26
           git lfs version
           cmake --version
           df -h .
+      - name: Verify Metal compiler and linker for both SDKs
+        shell: bash
+        run: |
+          set -eo pipefail
+          bash scripts/metal-preflight.sh 2>&1 | tee "$RUNNER_TEMP/metal.log"
       - name: Check Swift interface against the iPhoneOS SDK
         shell: bash
         run: |
@@ -57,8 +64,19 @@ jobs:
       - name: Build Blender 5.3.1 host and iOS dependencies from source
         shell: bash
         run: |
-          set -eo pipefail
-          bash scripts/source531.sh deps 2>&1 | tee "$RUNNER_TEMP/deps.log"
+          set -euo pipefail
+          # The pinned Alembic recipe requires CMP0042 OLD, removed in CMake 4.
+          # Keep the runner's CMake for the subsequent Xcode project generation.
+          {
+            python3 -m venv "$RUNNER_TEMP/cmake-deps"
+            "$RUNNER_TEMP/cmake-deps/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r scripts/deps-cmake.txt
+            export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH"
+            export CMAKE_POLICY_VERSION_MINIMUM=3.5
+            cmake --version
+            test "$(cmake --version | head -1)" = "cmake version 3.31.10"
+            git lfs install --skip-repo
+            bash scripts/source531.sh deps
+          } 2>&1 | tee "$RUNNER_TEMP/deps.log"
       - name: Compile, link and validate iPhone app
         shell: bash
         run: |
@@ -75,6 +93,7 @@ jobs:
         with:
           name: build-log
           path: |
+            ${{ runner.temp }}/metal.log
             ${{ runner.temp }}/swift.log
             ${{ runner.temp }}/deps.log
             ${{ runner.temp }}/device.log
