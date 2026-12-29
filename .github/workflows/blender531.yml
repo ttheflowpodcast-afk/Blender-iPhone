@@ -34,6 +34,10 @@ jobs:
           cmp native/Module.cc vendor/stable/phone/native/Module.cc
       - name: Compile and exercise patched Blender GHOST touch events
         run: bash scripts/test-ghost531.sh vendor/stable
+      - name: Verify the pinned GMP archive on a cold and warm cache
+        run: |
+          bash scripts/fetch-gmp.sh "$RUNNER_TEMP/sources"
+          bash scripts/fetch-gmp.sh "$RUNNER_TEMP/sources"
       - name: Check both Mac host recipes and arm64 device build plans
         run: python3 tests/apple_hosts.py vendor/stable
   engine:

@@ -29,6 +29,7 @@ if [[ "${1:-}" == deps || "${1:-}" == host-deps || "${1:-}" == ios-deps ]]; then
     # Share only locked, hash-verified source archives between host and iOS builds.
     export BLENDER_SHARED_PACKAGE_DIR="$PWD/vendor/package-cache"
     mkdir -p "$BLENDER_SHARED_PACKAGE_DIR"
+    bash scripts/fetch-gmp.sh "$BLENDER_SHARED_PACKAGE_DIR"
     # Host Python, Meson, etc. are needed by the device dependency recipes.
     if [[ $1 != ios-deps ]]; then make -C "$src" deps; fi
     # Override the Darwin CPU default in GNUmakefile for the device build.
