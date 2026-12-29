@@ -1,11 +1,12 @@
 # Blender 5.3.1 للآيفون | تطوير من المصدر
 
-**لا يوجد ملف IPA جاهز للمحرك 5.3.1 في هذا الفرع.** يحتوي الفرع على تعديلات نقل المحرك إلى iOS وواجهة هاتف واختبارات. نجحت اختبارات المشاهد على لينكس. لم يوفّر GitHub جهاز Mac لبدء بناء Xcode، وما زالت مشكلة فتح التطبيق على الآيفون بحاجة إلى اختبار على الجهاز.
+**لا يوجد ملف IPA جاهز للمحرك 5.3.1 في هذا الفرع.** يحتوي الفرع على تعديلات نقل المحرك إلى iOS وواجهة هاتف واختبارات. ما زالت مشكلة فتح التطبيق بحاجة إلى اختبار على آيفون فعلي.
 
-### نتائج GitHub Actions في 28 ديسمبر 2026
+### نتائج GitHub Actions في 29 ديسمبر 2026
 
-- نجحت [اختبارات المصدر ومعالجة اللمس وفتح المشهد والرندر](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52318249740) على Linux. شملت التجربة العرض العمودي والأفقي باستخدام شاشتين افتراضيتين.
-- تعذّر بدء بناء الآيفون على [macOS 15](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52317328073) و[macOS 26](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52316773934) وكذلك [فحص Swift](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52316798545/job/161801020102). انتهت الطلبات الثلاثة بعد انتظار جهاز Mac.
+- نجح [تجميع واجهة Swift وفحص أدوات Metal](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52416232344) على جهازَي Mac بإصدارَي Xcode 26.3 و26.4.1.
+- نجحت [اختبارات المصدر ومعالجة اللمس وفتح المشهد والرندر](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52426042938) على Linux. شملت التجربة العرض العمودي والأفقي باستخدام شاشتين افتراضيتين.
+- راجع [سجل بناء الآيفون](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/workflows/ipa.yml?query=branch%3Afix%2Fiphone-blender-531) لمتابعة تجهيز المكتبات وتجميع المحرك وفحص الحزمة. عند نجاح الخطوات ستظهر الحزمة غير الموقّعة باسم `Blender-5.3.1-iPhone-unsigned` ضمن Artifacts.
 
 [دليل البناء واختبارات المحرك](port/README.md) · [نتائج التحقق](docs/status.md)
 

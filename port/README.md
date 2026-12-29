@@ -8,16 +8,19 @@ The engine base is the official [Blender v5.3.1](https://projects.blender.org/bl
 
 ## Local build
 
-Use a clean checkout on Apple silicon with Xcode 26, a selected iPhoneOS SDK, Git LFS, Blender's macOS dependency build tools, CMake, Python 3.11+, Ninja, pkg-config and a large local build volume. These are experimental commands. Native compilation, package installation and device testing remain pending.
+Use a clean checkout on an Apple silicon or Intel Mac with Xcode 26, a selected iPhoneOS SDK, Git LFS, Blender's macOS dependency build tools, CMake, Python 3.11+, Ninja, pkg-config and a large local build volume. These are experimental commands. Native compilation, package installation and device testing remain pending.
 
 ```sh
 bash scripts/check.sh
+bash scripts/metal-preflight.sh
 bash scripts/device.sh swift-only
-bash scripts/source531.sh deps
+python3 -m venv build/deps-venv
+build/deps-venv/bin/python -m pip install --only-binary=:all: --no-deps --require-hashes -r scripts/deps-cmake.txt
+PATH="$PWD/build/deps-venv/bin:$PATH" CMAKE_POLICY_VERSION_MINIMUM=3.5 bash scripts/source531.sh deps
 bash scripts/device.sh
 ```
 
-The third command prepares a separate worktree from the locked tag and runs the host and iOS dependency recipes. Use a clean directory for a new source revision. No credentials are needed for signing during the unsigned build. The last command attempts the arm64 build, installs runtime data and checks the unsigned package under dist/. The GitHub Actions device workflow is manual. Neither an installed iPhone app nor a successful hosted build is implied.
+The dependency script prepares a separate worktree from the locked tag and runs the host and iOS dependency recipes. Use a clean directory for a new source revision. No credentials are needed for signing during the unsigned build. The last command attempts the arm64 build, installs runtime data and checks the unsigned package under dist/. The GitHub Actions device workflow is manual. Neither an installed iPhone app nor a successful hosted build is implied.
 
 ## Desktop regression tests
 
@@ -35,11 +38,11 @@ The second command exercises the C++ message queue, trusted startup handlers, ac
 
 The [source and desktop workflow](../.github/workflows/blender531.yml) runs on standard Ubuntu runners. After applying the patch, it runs `bash scripts/test-ghost531.sh vendor/stable` to compile and dispatch synthetic events through Blender's GHOST event manager. The separate graphical job uses the verified Linux release. It requires Blender to discover the phone startup package and process queued commands through its own timer.
 
-The [iPhone build workflow](../.github/workflows/ipa.yml) accepts either standard Apple silicon runner. To retry the source build from a GitHub CLI session with workflow access, run this from the repository.
+The [iPhone build workflow](../.github/workflows/ipa.yml) accepts the standard macos-15, macos-26, macos-15-intel and macos-26-intel runners. Intel hosts use a separate native tool directory. All device builds still require iPhoneOS arm64. To retry the source build from a GitHub CLI session with workflow access, run this from the repository.
 
 ```sh
 gh workflow run ipa.yml --ref fix/iphone-blender-531 -f runner=macos-15
 gh run list --workflow ipa.yml --branch fix/iphone-blender-531 --limit 3
 ```
 
-The workflow checks the SDK and Swift interface before compiling dependencies. A successful package check uploads the unsigned IPA and SHA-256 checksum as a workflow artifact for three days. A runner acquisition failure happens before checkout and yields no app or build log. An unsigned app still needs signing and launch tests on a real iPhone.
+The workflow checks the SDK, Metal toolchain and Swift interface before compiling dependencies. A successful package check uploads the unsigned IPA and SHA-256 checksum as a workflow artifact for three days. A runner acquisition failure happens before checkout and yields no app or build log. An unsigned app still needs signing and launch tests on a real iPhone.
