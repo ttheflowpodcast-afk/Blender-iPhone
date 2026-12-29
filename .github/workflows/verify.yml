@@ -13,18 +13,32 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - run: bash scripts/check.sh
   swift:
     if: github.event.repository.private == false
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            xcode: '26.3'
+          - runner: macos-26-intel
+            xcode: '26.4.1'
+    runs-on: ${{ matrix.runner }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Compile Swift for arm64 iPhones
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 \
             -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header native/Studio.h \
             -emit-library -static -module-name PhoneStudio ios/*.swift -o "$RUNNER_TEMP/libPhoneStudio.a"
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Check Metal for macOS and iPhoneOS
+        run: bash scripts/metal-preflight.sh
