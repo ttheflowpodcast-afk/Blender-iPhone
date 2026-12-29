@@ -34,7 +34,7 @@ xcodebuild -project "$project" -target blender_cross_tools_compile -configuratio
 for tool in makesdna makesrna shader_tool; do
   exe="$PWD/vendor/build_ios/build_darwin_tools/Release/bin/$tool"
   file "$exe"
-  xcrun lipo -verify_arch "$(uname -m)" "$exe"
+  xcrun lipo "$exe" -verify_arch "$(uname -m)"
   xcrun vtool -show-build "$exe" | grep MACOS
 done
 xcodebuild -project "$project" -scheme blender -configuration Release -sdk iphoneos \
