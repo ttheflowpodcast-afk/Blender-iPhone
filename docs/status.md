@@ -1,5 +1,7 @@
 # Orbit 2.1 · Blender 5.2.0 · 2026-12-30
 
+The [Orbit 2.1 prerelease](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.1-beta.1) hosts the [unsigned Xcode IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/Studio-Orbit-2.1-iPhone.ipa) and SHA-256 checksum. On 2026-12-30, anonymous requests for the previous Actions artifact returned HTTP 404. The release page and both release assets returned HTTP 200 without authentication. The complete download (242,355,947 bytes) matched the original Xcode SHA-256 and passed ZIP integrity testing. Only the download route changed. Installation on an iPhone remains unverified.
+
 The active package on this branch is Studio Orbit 2.1, bundle version 5.2.2 (522). The bundled executable comes from the [community iOS build](https://github.com/ReiAyanami0/Blender-IOS). The original IPA is pinned to SHA-256 `36469a66ba37fb8197c60ddd77881844c1092cf72b5d253d4ceb0d54a48340e6`. This branch does not incorporate the separate 5.3.1 source port.
 
 ## Checks for this build

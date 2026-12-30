@@ -1,14 +1,16 @@
 # تثبيت Studio Orbit على iPhone
 
-[بناء Studio Orbit 2.1 في GitHub Actions](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/workflows/orbit.yml?query=branch%3Afeature%2Forbit-iphone-52) · [الرئيسية](../README.md)
+[تحميل ملف IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/Studio-Orbit-2.1-iPhone.ipa) · [مركز التحميل](https://github.com/ttheflowpodcast-afk/Blender-iPhone/tree/main/IPA) · [الرئيسية](../README.md)
 
 تحتاج إلى iPhone يعمل بنظام **iOS 26 أو أحدث**، وحاسوب Mac أو Windows وكابل بيانات وحساب Apple للتوقيع الشخصي. الحزمة تجريبية غير رسمية وغير موقّعة. لم نختبر تشغيلها على هاتف فعلي. احتفظ بنسخة احتياطية من مشاريعك خارج التطبيق قبل التحديث أو الحذف.
 
 ## ١. تنزيل الملف الصحيح
 
-سجّل الدخول إلى GitHub وافتح آخر بناء ناجح في الرابط أعلاه. من قسم **Artifacts** نزّل **Studio-Orbit-2.1-iPhone-unsigned** ثم فك ضغط ملف ZIP مرة واحدة. ستجد بداخله **Studio-Orbit-2.1-iPhone.ipa**. اترك ملف IPA كما هو.
+اضغط رابط التحميل أعلاه واترك ملف **Studio-Orbit-2.1-iPhone.ipa** كما هو دون فك الضغط. حجمه نحو 231 MiB. إذا لم يبدأ التنزيل، افتح [صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.1-beta.1) في Safari أو على الكمبيوتر، ثم اختر **Studio-Orbit-2.1-iPhone.ipa** من قسم **Assets**.
 
-للتحقق اختياريًا، قارن النتيجة قبل التوقيع بالبصمة في ملف **SHA256SUMS.txt** المرفق. إذا اختلفت البصمة، توقف وأعد التنزيل من البناء نفسه.
+على الآيفون، يمكنك العثور على الملف في تطبيق «الملفات» ضمن «التنزيلات». الضغط على ملف IPA وحده لا يثبّت التطبيق. اتبع خطوات التوقيع أدناه.
+
+للتحقق من نسخة Xcode قبل التوقيع، قارن ناتج الأمر أدناه مع [بصمة SHA-256](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/SHA256SUMS.txt). إذا اختلفت البصمة، توقف وأعد التنزيل من الرابط أعلاه.
 
 | النظام | الأمر من مجلد التنزيل |
 | --- | --- |
