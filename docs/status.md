@@ -1,3 +1,13 @@
+# Studio Orbit 2.1 · iPhone download · 2026-12-30
+
+The [IPA download page](../IPA/) points to the unsigned arm64 build for iOS 26. [Xcode 26.4.1 with the iPhoneOS 26.4 SDK](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047552) compiled the UIKit framework and packaged the community Blender 5.2.0 executable from the pinned upstream IPA. The application source revision is `57c1fd8463c2bfa9b3e169b66e3b8934e18037bc812c606a683eb19b5b516d6d`.
+
+The Xcode ZIP was downloaded and its SHA-256 verified. Its extracted IPA passed the ZIP integrity check. The [single-file artifact](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52765112368) has the same [SHA-256](../IPA/SHA256SUMS.txt) and byte count as the extracted IPA. GitHub requires sign-in and retains this artifact until 2027-03-30 13:59 UTC.
+
+[Linux engine tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047565) passed with Blender 5.2 at 390×844 and 844×390, including save and reopen, synthetic camera motion, Cycles PNG output and the startup timer with a test library. This does not verify signing, launch, UIKit layout, ARKit, haptics or video encoding on an iPhone.
+
+---
+
 # Session checkpoint
 
 ## Verified

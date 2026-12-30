@@ -1,54 +1,32 @@
-# مدار | Madar 1.0 Preview
+<div align="center">
+  <img src="IPA/Orbit.png" width="86" height="86" alt="Studio Orbit">
+  <h1>Studio Orbit 2.1</h1>
+  <p>Blender 5.2.0 · iPhone · iOS 26+</p>
+  <h2><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52765112368/artifacts/18247830130">⬇ تحميل تطبيق الآيفون IPA</a></h2>
+  <p><a href="IPA/">مركز التحميل</a>　·　<a href="docs/install-ar.md">التثبيت والتشغيل</a>　·　<a href="IPA/SHA256SUMS.txt">بصمة الملف</a></p>
+</div>
 
-**[تنزيل تطبيق الآيفون IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-1.0-preview.ipa)** · [التثبيت والتشغيل](docs/madar-ar.md) · [جميع المرفقات](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-1.0-preview) · [الكود المصدري](iPhone/)
+**سجّل الدخول إلى GitHub قبل التنزيل.** ستحصل على ملف `Studio-Orbit-2.1-iPhone.ipa` مباشرة بحجم **231 MiB** تقريبًا. يتطلب توقيعًا شخصيًا. ينتهي رابط هذه النسخة في **30 مارس 2027**.
 
-نسخة معاينة مستقلة للآيفون لتحرير لقطات الفيديو محليًا. تشمل القص والسرعة والتأطير المتحرك و9:16 و16:9 وتصدير MP4 وPNG. جرّب لقطة **العقدة الشمسية** المصيّرة في Blender 5.3.1.
+## أول مشروع على الآيفون
 
-**iOS 26 أو أحدث** · **1.3 MB تقريبًا** · **يتطلب توقيعًا شخصيًا**. لم يُختبر التشغيل على آيفون فعلي. لا تحتوي النسخة محرك Blender الكامل ولا تفتح ملفات ‎.blend‎. يمكنك تثبيتها بجانب Studio Orbit.
+1. احتفظ بنسخة احتياطية من مشاريعك، ثم [وقّع التطبيق وثبّته](docs/install-ar.md) باستخدام Sideloadly أو AltStore Classic.
+2. اختر **ابدأ التحرير** لتجربة المشهد الافتراضي أو **فتح ملف ‎.blend‎** لاستيراد نسخة من مشروعك. يمكنك أيضًا تنزيل [مشهد تجريبي](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1/Studio-Scene.zip) وفك ضغطه أولًا.
+3. حدّد المجسم واسحب المقبض البرتقالي. افتح **الكاميرا** لاختيار 9:16 أو 16:9، ثم **التحريك** لمعاينة الخط الزمني. من قائمة **المشروع** اختر **حفظ نسخة**.
 
-[مخطط تصميم الشاشات](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-design.png) · [الفيديو التجريبي](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-Orbit.mp4) · [مشهد Blender للكمبيوتر](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-1.0-preview/Madar-Orbit.blend)
-
----
+> نسخة تجريبية غير رسمية تضم [محرك Blender المجتمعي للآيفون](https://github.com/ReiAyanami0/Blender-IOS). نجح [بناء Xcode](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047552) و[اختبار فتح المشاريع وحفظها على الكمبيوتر](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047565). لم يُختبر التشغيل على آيفون فعلي بعد.
 
 <details>
-<summary>الإصدار السابق • Studio Orbit 2.0 β1</summary>
+<summary>الإصدارات السابقة ومعاينة مدار</summary>
 
-# Studio Orbit 2.0 β1 • Blender على iPhone
-
-**[⬇ تنزيل Studio-Orbit-2.0-beta1.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Studio-Orbit-2.0-beta1.ipa)**　·　**[دليل التثبيت والتشغيل بالعربية](docs/install-ar.md)**　·　[صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.0-beta.1)
-
-**iOS 26 أو أحدث** · **حوالي 231 MiB** · **نسخة تجريبية تتطلب توقيعك الشخصي**
-
-تضع واجهة Orbit أدوات المشهد والكاميرا والخط الزمني فوق مشهد Blender. عند تدوير الهاتف ينتقل شريط التحكم من الأسفل إلى الجانب، وتبقى نسبة التصوير مستقلة. اختر 9:16 للّقطات العمودية أو 16:9 للأفقية.
-
-> نسخة تجريبية غير رسمية تستخدم [محرك Blender 5.2.0 المجتمعي](https://github.com/ReiAyanami0/Blender-IOS) مع مكوّن UIKit أصلي. تم التحقق من بنية الحزمة وأوامر المشهد على الكمبيوتر. التثبيت والتشغيل على الآيفون، وظهور الواجهة الزجاجية، والتتبّع والاهتزاز وترميز الفيديو لم تُختبر على جهاز فعلي. [النسخة السابقة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-5.2-panel.1) تبقى متاحة.
-
-## ابدأ هنا
-
-1. نزّل ملف **IPA** من الرابط أعلاه. عند استخدام صفحة الإصدار ستجده ضمن **Assets**.
-2. وقّع الملف وثبّته باستخدام **Sideloadly** أو **AltStore Classic** وفق [دليل التثبيت خطوة بخطوة](docs/install-ar.md).
-3. افتح **Studio Orbit**، والمس المكعب لتحديده ثم اسحب المقبض. احفظ نسخة من قائمة **•••**. استخدم مشاريع تجريبية فقط.
-
-## ملفات التنزيل
-
-| الملف | الاستخدام |
-| --- | --- |
-| [Studio-Orbit-2.0-beta1.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Studio-Orbit-2.0-beta1.ipa) | التطبيق للتوقيع والتثبيت |
-| [Studio-Scene.zip](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1/Studio-Scene.zip) | مثال اختياري. فك الضغط كاملًا وافتح **مشهد.blend** |
-| [SHA256SUMS.txt](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/SHA256SUMS.txt) | بصمات الملفات للتحقق قبل التوقيع |
-| [Blender-source.tar.xz](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Blender-source.tar.xz) | مصدر المحرك للمطورين |
-
-![نتيجة رندر المشهد التجريبي باستخدام Cycles على الكمبيوتر](evidence/clean.png)
-
-*رندر للمشهد التجريبي باستخدام Cycles على الكمبيوتر.*
-
-## خريطة المشروع
-
-- [ملفات إصدار Studio Orbit 2.0 β1](https://github.com/ttheflowpodcast-afk/Blender-iPhone/tree/studio-orbit-2.0-beta.1/packaging) تشمل مصدر واجهة UIKit وأوامر الحركة وطريقة تجهيز الحزمة. راجع أيضًا [سكربتات بناء المحرك](https://github.com/ReiAyanami0/Blender-IOS/tree/main/scripts).
-- [ios](ios/) و[native](native/) و[studio](studio/) تضمّ تجربة الواجهة الأصلية والجسر مع Blender وأوامر المشهد.
-- [دليل البناء](docs/build.md) · [الاختبارات](tests/) · [حالة التنفيذ](docs/status.md) · [توافق الميزات](docs/feature-matrix.md) · [تصميم الواجهة](docs/design.md) · [مصادر المحرك](docs/platform.md)
-- [الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new) · [سجل البناء](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions)
-
-Unofficial project, independent of the Blender Foundation. Integration code under [GPL-2.0-or-later](COPYING). The combined experimental distribution uses [GPL-3.0-or-later](docs/GPL-3.0.txt).
+- [Studio Orbit 2.0 β1](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.0-beta.1) · [دليل الإصدار السابق](docs/install-orbit-2.0-ar.md)
+- [Studio 5.2](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-5.2-panel.1) · النسخة الأولى بلوحة أدوات Blender
+- [مدار 1.0](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-1.0-preview) · [التشغيل](docs/madar-ar.md) · [المصدر](iPhone/). معاينة مستقلة لتحرير الفيديو بحجم 1.3 MB، ولا تفتح ملفات ‎.blend‎.
 
 </details>
+
+## للمطورين
+
+[مصدر Orbit 2.1](https://github.com/ttheflowpodcast-afk/Blender-iPhone/tree/57c1fd8463c2bfa9b3e169b66e3b8934e18037bc812c606a683eb19b5b516d6d/packaging) · [مصدر المحرك](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1/Blender-source.tar.xz) · [نتائج التحقق](docs/status.md) · [الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new)
+
+Unofficial project, independent of the Blender Foundation. Integration code under [GPL-2.0-or-later](COPYING). The combined experimental distribution uses [GPL-3.0-or-later](docs/GPL-3.0.txt).
