@@ -1,0 +1,23 @@
+import UIKit
+import MetalKit
+
+// Blender's timer calls this after its first window has been attached to a scene.
+@_cdecl("madar_install")
+public func installInBlender() -> Int32 {
+  guard Thread.isMainThread else {return 0}
+  return MainActor.assumeIsolated {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+    guard let controller = windows.compactMap({ $0.rootViewController }).first(where: {
+      $0.viewIfLoaded is MTKView && $0.view.window != nil && !$0.view.bounds.isEmpty
+    }) else {return 0}
+    if controller.view.viewWithTag(0x4D4144) != nil {return 1}
+    guard controller.children.isEmpty else {return 0}
+    let previous = controller.view.gestureRecognizers ?? []
+    madarAttach(Unmanaged.passUnretained(controller).toOpaque())
+    guard let child=controller.children.first,child.view.superview === controller.view else {return 0}
+    child.view.tag=0x4D4144
+    previous.forEach { $0.isEnabled=false }
+    return 1
+  }
+}

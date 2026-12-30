@@ -1,0 +1,31 @@
+name: Madar · native iPhone IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [madar/iphone-52]
+    paths: ['Madar/Kit/**', 'Madar/App/**', 'Madar/Engine/**', 'Madar/Resources/**', '.github/workflows/madar-kit.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile and link Madar with the iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          xcodebuild -version
+          bash Madar/Kit/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Madar-iOS26-kit
+          path: build/kit
+          retention-days: 3
+          if-no-files-found: error
