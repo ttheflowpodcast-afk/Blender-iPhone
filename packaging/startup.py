@@ -6,6 +6,8 @@ from . import panel
 
 engine = api = movie_task = None
 error_count = 0
+opened = False
+panel_active = False
 
 
 def load_framework(bundle):
@@ -44,7 +46,7 @@ def initialize(ctx):
 
 
 def tick():
-    global engine,api,error_count,movie_task
+    global engine,api,error_count,movie_task,opened
     try:
         import ctypes as c
         from .viewport import Workspace
@@ -58,8 +60,8 @@ def tick():
         if not region or not api.orbit_start():return .1
         with ctx.temp_override(window=w,area=area,region=region):
             if engine.initial:
-                engine.initial=False
                 initialize(ctx)
+                engine.initial=False
                 return .08
             status=None
             for _ in range(32):
@@ -82,7 +84,10 @@ def tick():
                     traceback.print_exc()
                     api.orbit_note(str(err)[:100].encode(),4)
                     break
-                if cmd.startswith('open ') or cmd in ('undo','redo'):
+                if cmd.startswith('open '):
+                    opened=True
+                    return .04
+                if cmd in ('undo','redo'):
                     return .04
                 if isinstance(result,Path):api.orbit_share(str(result).encode())
                 elif result:status=result
@@ -103,6 +108,9 @@ def tick():
             engine.animate(ctx)
             numbers,label=engine.snapshot(ctx)
             api.orbit_state((c.c_double*len(numbers))(*numbers),label.encode())
+            if opened:
+                api.orbit_note(b'Project opened',3)
+                opened=False
         error_count=0
         return 1/60
     except Exception:
@@ -115,19 +123,26 @@ def tick():
 
 
 def register():
-    global api
-    panel.register()
+    global api,panel_active
     app=next((p for p in Path(__file__).resolve().parents if p.suffix=='.app'),None)
-    if app is None or not (app/'Frameworks/Orbit.framework/Orbit').exists():return
-    try:
-        api=load_framework(app)
-        bpy.context.preferences.view.show_splash=False
-        bpy.app.timers.register(tick,first_interval=.25,persistent=True)
-    except Exception:
-        traceback.print_exc()
+    if app and (app/'Frameworks/Orbit.framework/Orbit').exists():
+        try:
+            api=load_framework(app)
+            bpy.context.preferences.view.show_splash=False
+            bpy.context.preferences.filepaths.use_scripts_auto_execute=False
+            bpy.app.timers.register(tick,first_interval=.05,persistent=True)
+            return
+        except Exception:
+            traceback.print_exc()
+    panel.register()
+    panel_active=True
 
 
 def unregister():
+    global api,panel_active,engine,opened,error_count
     if bpy.app.timers.is_registered(tick):bpy.app.timers.unregister(tick)
     if api:api.orbit_end()
-    panel.unregister()
+    if panel_active:panel.unregister()
+    api=engine=None
+    opened=panel_active=False
+    error_count=0

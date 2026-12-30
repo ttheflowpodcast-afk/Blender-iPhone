@@ -1,39 +1,85 @@
-name: Build Studio Orbit for iPhone
+name: Studio Orbit 2.1 for iPhone
 on:
+  workflow_dispatch:
   push:
-    branches: [feature/studio-2-ios-native]
-    paths: ['.github/workflows/orbit.yml']
+    branches: [feature/orbit-iphone-52]
+    paths: ['.github/workflows/orbit.yml', 'packaging/**', 'studio/**']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  orbit:
+  iphone:
     if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
-    runs-on: ubuntu-24.04
+    runs-on: macos-26-intel
     timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Build arm64 UIKit framework and verify package
+      - name: Compile UIKit, ARKit and AVFoundation for arm64 iPhoneOS
         run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y clang-19 lld-19
-          export PATH="/usr/lib/llvm-19/bin:$PATH"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           bash packaging/Orbit/build.sh
-          bash scripts/check.sh
-          base=https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1
-          curl -fLsS --retry 3 -o upstream.ipa https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa
-          python3 packaging/package.py upstream.ipa Studio-Orbit-2.0-beta1.ipa
-          curl -fLsS --retry 3 -o Blender-source.tar.xz "$base/Blender-source.tar.xz"
-          echo "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f  Blender-source.tar.xz" | sha256sum -c -
-          sha256sum Studio-Orbit-2.0-beta1.ipa Blender-source.tar.xz > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Upload to Orbit beta draft
-        env:
-          GH_TOKEN: ${{ github.token }}
+          otool -L build/orbit/Orbit
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify pinned engine, package and compare every bundled script
         run: |
           set -euo pipefail
-          tag=studio-orbit-2.0-beta.1
-          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
-          gh release upload "$tag" Studio-Orbit-2.0-beta1.ipa SHA256SUMS.txt Blender-source.tar.xz
+          curl -fLsS --retry 3 -o upstream.ipa https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa
+          python3 packaging/package.py upstream.ipa Studio-Orbit-2.1-iPhone.ipa
+          shasum -a 256 Studio-Orbit-2.1-iPhone.ipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Studio-Orbit-2.1-iPhone-unsigned
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            Studio-Orbit-2.1-iPhone.ipa
+            SHA256SUMS.txt
+            docs/install-ar.md
+  engine:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install X11 virtual display and software OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 libegl1 libxrender1 libxi6 libxkbcommon0 libxfixes3 libxxf86vm1 python3-dev
+      - name: Fetch and verify the locked Linux test binary
+        run: |
+          set -euo pipefail
+          archive=blender-5.2.0-linux-x64.tar.xz
+          sha=96f6c181a30f4950607839dc84d42a354b250d8a0231b098b59b7bc69c351c48
+          cd "$RUNNER_TEMP"
+          for origin in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release https://mirrors.dotsrc.org/blender/blender-release; do
+            if curl -fsSL --max-time 180 --retry 1 "$origin/Blender5.2/$archive" -o "$archive" &&
+              echo "$sha  $archive" | sha256sum --check; then break; fi
+          done
+          echo "$sha  $archive" | sha256sum --check
+          tar -xf "$archive"
+          echo "BLENDER=$RUNNER_TEMP/blender-5.2.0-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Test real 5.2 viewport, .blend round trip and Cycles on Linux
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          mkdir -p build
+          for size in 390x844 844x390; do
+            timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp"               bash packaging/test.sh | tee "build/$size.log"
+            grep -q "AREA ${size/x/ }" "build/$size.log"
+            grep -q BLEND_ROUNDTRIP_PASS "build/$size.log"
+            grep -q STUDIO_VIEW_PASS "build/$size.log"
+          done
+          BLENDER_USER_SCRIPTS="$PWD/build/teststudio" "$BLENDER" -b -t 3 --disable-autoexec --python-exit-code 1 -P packaging/test_render.py | tee build/render.log
+          grep -q RENDER_PASS build/render.log

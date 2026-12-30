@@ -1,6 +1,8 @@
 // Studio Orbit — UIKit controls in front of the Blender Metal surface.
 #ifdef ORBIT_PORTABLE
 #import "Surface.h"
+#define UIFontTextStyleSubheadline @"UICTFontTextStyleSubhead"
+#define UIFontTextStyleHeadline @"UICTFontTextStyleHeadline"
 #else
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -22,7 +24,8 @@ static void motion(double seconds,void (^block)(void)){
 static UILabel *caption(UIView *v,CGRect r,NSString *title){
     UILabel *l=[[UILabel alloc]initWithFrame:r];
     l.text=title;l.textAlignment=1;l.textColor=white();
-    l.font=[UIFont systemFontOfSize:14 weight:.28];l.adjustsFontSizeToFitWidth=YES;
+    l.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    l.adjustsFontForContentSizeCategory=YES;l.adjustsFontSizeToFitWidth=YES;
     [v addSubview:l];return l;
 }
 @interface OrbitKey:UIButton
@@ -37,8 +40,8 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     UISelectionFeedbackGenerator *selection;
     ARSession *session;
     NSInteger mode,axis,tool,orientation;
-    BOOL exporting,menu,add,fold,muted,snap,left,recording,playing,hasObject,portrait,tracking;
-    double xPos,yPos,frame,first,last,previous,lastTick,until,anchor,rate,stamp,startTime;
+    BOOL home,ready,opening,entered,wideLayout,exporting,menu,add,fold,muted,snap,left,recording,playing,hasObject,portrait,tracking;
+    double gripLeft,gripRight,gripTop,gripBottom,xPos,yPos,frame,first,last,previous,lastTick,until,anchor,rate,stamp,startTime;
     NSString *text,*name;
     OrbitKey *recordButton;
     NSMutableArray *marks;
@@ -55,7 +58,7 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     arabic=[[NSLocale.preferredLanguages firstObject] hasPrefix:@"ar"];
     muted=[NSUserDefaults.standardUserDefaults boolForKey:@"OrbitMute"];
     left=[NSUserDefaults.standardUserDefaults boolForKey:@"OrbitLeft"];
-    self.autoresizingMask=18;
+    self.autoresizingMask=18;home=YES;self.backgroundColor=ink(1);
     events=[NSMutableArray new];marks=[NSMutableArray new];selection=[UISelectionFeedbackGenerator new];last=250;rate=24;
     surface=[[UIView alloc]initWithFrame:self.bounds];surface.autoresizingMask=18;[self addSubview:surface];
     UITapGestureRecognizer *tap=[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(pick:)];
@@ -103,7 +106,8 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     b.command=s;b.layer.cornerRadius=fmin(22,r.size.height/2);
     b.accessibilityLabel=label;
     b.backgroundColor=on?amber():UIColor.clearColor;b.tintColor=on?ink(1):white();
-    b.titleLabel.font=[UIFont systemFontOfSize:14 weight:.3];b.titleLabel.adjustsFontSizeToFitWidth=YES;
+    b.titleLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    b.titleLabel.adjustsFontForContentSizeCategory=YES;b.titleLabel.adjustsFontSizeToFitWidth=YES;
     [b setTitleColor:b.tintColor forState:0];
     if(sf && [UIImage systemImageNamed:sf])[b setImage:[UIImage systemImageNamed:sf] forState:0];else [b setTitle:label forState:0];
     [b addTarget:self action:@selector(press:) forControlEvents:1];
@@ -118,6 +122,44 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     [super layoutSubviews];
     if(!chrome || chrome.bounds.size.width!=self.bounds.size.width || chrome.bounds.size.height!=self.bounds.size.height)[self rebuild];
 }
+// Keep the Metal surface covered until Blender has supplied a usable viewport.
+-(void)landing:(CGRect)area wide:(BOOL)wide{
+    double w=area.size.width,h=area.size.height;
+    double mid=area.origin.x+w/2,centerY=area.origin.y+h/2;
+    double brand=wide?mid+(arabic?1:-1)*w*.245:mid;
+    double column=wide?2*mid-brand:mid;
+    double top=wide?centerY-88:centerY-fmin(h*.34,212);
+    double width=fmin(350,wide?w*.45:w-20);
+    double row=wide?centerY-67:centerY+32;
+    UIView *mark=[[UIView alloc]initWithFrame:R(brand-48,top,96,96)];
+    mark.backgroundColor=[UIColor colorWithRed:.19 green:.118 blue:.079 alpha:1];
+    mark.layer.cornerRadius=32;[chrome addSubview:mark];
+#ifndef ORBIT_PORTABLE
+    UIImageSymbolConfiguration *config=[UIImageSymbolConfiguration configurationWithPointSize:56 weight:UIImageSymbolWeightLight];
+    UIImageView *logo=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"cube.transparent" withConfiguration:config]];
+    logo.tintColor=amber();logo.center=CGPointMake(48,48);[mark addSubview:logo];
+#else
+    caption(mark,mark.bounds,@"◇").textColor=amber();
+#endif
+    UILabel *brandName=caption(chrome,R(brand-width/2,top+102,width,54),@"Orbit");
+    brandName.font=[UIFont systemFontOfSize:43 weight:.66];
+    UILabel *engine=caption(chrome,R(brand-width/2,top+157,width,25),@"Blender 5.2");
+    engine.textColor=amber();
+    if(!ready||opening){
+        caption(chrome,R(column-width/2,row+35,width,52),opening?T("Opening project…","جارٍ فتح المشروع…"):T("Preparing scene…","جارٍ تجهيز المشهد…"));
+        return;
+    }
+    NSArray *titles=@[entered?T("Continue editing","متابعة التحرير"):T("Start editing","ابدأ التحرير"),T("Open .blend","فتح ملف ‎.blend‎")];
+    for(int i=0;i<2;i++){
+        OrbitKey *k=[self key:chrome at:R(column-width/2,row+i*68,width,58) symbol:i?@"folder":@"cube" label:titles[i] cmd:i?@"open":@"enter" on:i==0];
+        if(i)k.backgroundColor=[UIColor colorWithRed:.13 green:.14 blue:.17 alpha:1];
+        [k setTitle:[NSString stringWithFormat:@"   %@",titles[i]] forState:0];
+        k.titleLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+        k.layer.cornerRadius=24;
+    }
+    UILabel *hint=caption(chrome,R(column-width/2,row+139,width,32),T("Files open as local copies","يُفتح الملف كنسخة محلية"));
+    hint.alpha=.7;
+}
 -(void)rebuild{
     [chrome removeFromSuperview];chrome=[[UIView alloc]initWithFrame:self.bounds];
     [self addSubview:chrome];
@@ -128,14 +170,31 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     UIEdgeInsets insets=self.safeAreaInsets;
     double l=insets.left+10,t=insets.top+8,w=self.bounds.size.width-l-insets.right-10,h=self.bounds.size.height-t-insets.bottom-8;
     double r=l+w,b=t+h,c=l+w/2;
-    BOOL wide=w>h;
+    BOOL wide=w>h;wideLayout=wide;
+    BOOL cover=home||!ready||opening;
+    self.backgroundColor=cover?ink(1):UIColor.clearColor;
+    surface.hidden=cover||exporting;
+    if(cover){[self landing:R(l,t,w,h) wide:wide];return;}
     UIView *opts=[self glass:R(l,t,48,48)];
-    [self key:opts at:R(2,2,44,44) symbol:fold?@"arrow.down.right.and.arrow.up.left":@"ellipsis" label:fold?T("Show","إظهار"):T("Menu","خيارات") cmd:@"menu" on:menu];
+    [self key:opts at:R(2,2,44,44) symbol:fold?@"arrow.down.right.and.arrow.up.left":@"house" label:fold?T("Show","إظهار"):T("Home","الرئيسية") cmd:fold?@"menu":@"home" on:NO];
     if(fold)return;
-    UIView *m=[self glass:R(c-70,t,140,48)];
-    NSArray *modes=@[@"cube",@"video",@"timeline.selection"];
+    // Frequent mode changes stay in thumb reach. In landscape use the free top edge.
+    NSArray *modes=@[@"cube",@"video",@"film"];
     NSArray *titles=@[T("Scene","المشهد"),T("Camera","الكاميرا"),T("Timeline","التحريك")];
-    for(int i=0;i<3;i++)[self key:m at:R(4+i*44,2,44,44) symbol:modes[i] label:titles[i] cmd:@[@"scene",@"camera",@"time"][i] on:i==mode];
+    double groupWidth=fmin(wide?w-220:w,360);
+    double groupX=wide?c-groupWidth/2+18:c-groupWidth/2;
+    UIView *m=[self glass:R(groupX,wide?t:b-54,groupWidth,wide?48:54)];
+    double cell=(groupWidth-8)/3;
+    for(int i=0;i<3;i++){
+        int pos=arabic?2-i:i;
+        OrbitKey *tab=[self key:m at:R(4+pos*cell,wide?2:5,cell,44) symbol:cell>94?modes[i]:nil label:titles[i] cmd:@[@"scene",@"camera",@"time"][i] on:i==mode];
+        [tab setTitle:[NSString stringWithFormat:@" %@",titles[i]] forState:0];
+    }
+    double fileW=wide?48:fmin(144,w-160);
+    UIView *files=[self glass:R(wide?l+55:l+56,t,fileW,48)];
+    OrbitKey *fileKey=[self key:files at:R(2,2,fileW-4,44) symbol:@"folder" label:T("Project","المشروع") cmd:@"menu" on:menu&&!add];
+    if(!wide)[fileKey setTitle:T("  Project  ⌄","  المشروع  ⌄") forState:0];
+    if(!wide)b-=62;
     UIView *undo=[self glass:R(r-92,t,92,48)];
     [self key:undo at:R(2,2,44,44) symbol:@"arrow.uturn.backward" label:T("Undo","تراجع") cmd:@"undo" on:NO];
     [self key:undo at:R(46,2,44,44) symbol:@"arrow.uturn.forward" label:T("Redo","إعادة") cmd:@"redo" on:NO];
@@ -148,12 +207,17 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
         NSArray *labels=@[T("Move","تحريك"),T("Rotate","تدوير"),T("Scale","الحجم"),T("Frame selection","تركيز"),T("Add","إضافة")];
         for(int i=0;i<5;i++)[self key:bar at:R(wide?4:2+44*i,wide?2+44*i:4,44,44) symbol:icons[i] label:labels[i] cmd:@[@"move",@"rotate",@"scale",@"focus",@"add"][i] on:i==tool];
         if(hasObject){
-            handle=[self glass:R(0,0,52,52)];
+            gripLeft=l+30+(wide&&left?58:0);
+            gripRight=r-30-(wide&&!left?58:0);
+            gripTop=t+83;gripBottom=b-(wide?85:148);
+            handle=[[UIView alloc]initWithFrame:R(0,0,52,52)];
+            handle.layer.cornerRadius=26;[chrome addSubview:handle];
             handle.backgroundColor=amber();
             [handle addGestureRecognizer:[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)]];
             UILabel *grip=caption(handle,handle.bounds,@[@"✥",@"↻",@"↗"][tool]);grip.font=[UIFont systemFontOfSize:27 weight:.35];
             grip.textColor=ink(1);handle.isAccessibilityElement=YES;
             handle.accessibilityLabel=labels[tool];
+            [handle addGestureRecognizer:[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(numberEntry)]];
             double width=fmin(430,w-(wide?125:0));
             UIView *d=[self glass:R(c-width/2,b-(wide?50:112),width,50)];
             for(int i=0;i<3;i++)[self key:d at:R(3+44*i,3,44,44) symbol:nil label:@[@"X",@"Y",@"Z"][i] cmd:@[@"X",@"Y",@"Z"][i] on:axis==i];
@@ -173,7 +237,7 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
         UIView *lens=[self glass:R(c-115,b-50,230,50)];
         for(int i=0;i<4;i++)[self key:lens at:R(3+i*56,3,56,44) symbol:nil label:@[@"24",@"35",@"50",@"85"][i] cmd:@[@"lens 24",@"lens 35",@"lens 50",@"lens 85"][i] on:NO];
         double x=left?l:r-68;
-        double y=t+h/2;
+        double y=(t+b)/2;
         UIView *rec=[self glass:R(x,y-34,68,68)];
         recordButton=[self key:rec at:R(6,6,56,56) symbol:recording?@"stop.fill":@"record.circle" label:recording?T("Stop","إيقاف"):T("Record","تسجيل") cmd:@"record" on:NO];
         recordButton.backgroundColor=[UIColor colorWithRed:1 green:.16 blue:.14 alpha:1];recordButton.layer.cornerRadius=28;
@@ -204,7 +268,8 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
         NSArray *icons=add?@[@"cube",@"globe",@"lightbulb",@"video",@"plus.square.on.square",@"eye.slash",@"eye",@"trash"]:@[@"folder",@"square.and.arrow.down",@"square.and.arrow.up",@"camera.aperture",@"magnet",@"waveform",@"hand.raised",@"arrow.up.left.and.arrow.down.right"];
         NSArray *labels=add?@[T("Cube","مكعب"),T("Sphere","كرة"),T("Light","ضوء"),T("Camera","كاميرا"),T("Copy","نسخ"),T("Hide","إخفاء"),T("Reveal","إظهار"),T("Delete","حذف")]:@[T("Open copy","فتح نسخة"),T("Save copy","حفظ نسخة"),T("Share","مشاركة"),T("PNG","صورة PNG"),T("Snap","محاذاة"),T("Haptics","الاهتزاز"),T("Left hand","اليسرى"),T("Focus","تفرّغ")];
         double sw=fmin(w,344),sh=fmin(h-10,294),rh=(sh-12)/4;
-        sheet=[self glass:R(wide?l:c-sw/2,wide?t+5:b-sh,sw,sh)];
+        outside.backgroundColor=ink(.42);
+        sheet=[self glass:R(wide?(add&&!left?r-sw:l):c-sw/2,wide?t+5:b+62-sh,sw,sh)];
         for(int i=0;i<8;i++){
             double cw=(sw-12)/2;
             NSInteger col=arabic?1-i%2:i%2;
@@ -223,10 +288,12 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 -(void)update{
     if(handle){
         handle.hidden=xPos<0||xPos>1||yPos<0||yPos>1;
-        handle.center=CGPointMake(xPos*self.bounds.size.width,(1-yPos)*self.bounds.size.height);
+        double x=xPos*self.bounds.size.width+(left?-48:48);
+        double y=(1-yPos)*self.bounds.size.height-(wideLayout?0:36);
+        handle.center=CGPointMake(fmin(gripRight,fmax(gripLeft,x)),fmin(gripBottom,fmax(gripTop,y)));
         if(![value.text isEqualToString:name]){value.text=name;value.superview.accessibilityValue=name;}
     }
-    if(mode==2){
+    if(mode==2&&track){
         counter.text=[NSString stringWithFormat:@"%.0f / %.0f  ·  %.2g fps",frame,last,rate];
         cursor.center=CGPointMake((frame-first)/fmax(last-first,1)*track.bounds.size.width,26);
     }else if(mode==1){
@@ -237,10 +304,11 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 }
 -(void)state:(const double*)a title:(NSString*)s{
     frame=a[0];first=a[1];last=a[2];rate=a[3];xPos=a[4];yPos=a[5];
-    BOOL changed=hasObject!=(BOOL)a[6]||portrait!=(BOOL)a[7]||playing!=(BOOL)a[8];
+    BOOL changed=!ready||hasObject!=(BOOL)a[6]||portrait!=(BOOL)a[7]||playing!=(BOOL)a[8];
     hasObject=a[6];portrait=a[7];playing=a[8];name=s;
+    ready=YES;
     if(changed)[self rebuild];
-    if(mode==2){
+    if(mode==2&&track){
         NSInteger n=(NSInteger)a[9];
         while(marks.count<(NSUInteger)n){
             UIView *dot=[[UIView alloc]initWithFrame:R(0,0,9,9)];dot.layer.cornerRadius=4.5;dot.backgroundColor=white();[track addSubview:dot];[marks addObject:dot];
@@ -253,6 +321,14 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     [self update];
 }
 -(void)show:(NSString*)message kind:(int)kind{
+    if(opening){
+        opening=NO;
+        if(kind==3){
+            home=NO;entered=YES;mode=0;axis=0;tool=0;fold=NO;
+            message=T("Project opened","تم فتح المشروع");
+        }
+        [self rebuild];
+    }
     [toast removeFromSuperview];
     double w=fmin(300,self.bounds.size.width-28);
     toast=[self glass:R((self.bounds.size.width-w)/2,self.safeAreaInsets.top+65,w,46)];
@@ -267,7 +343,7 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
         return;
     }
     if(!exporting){
-        exporting=YES;
+        exporting=YES;surface.hidden=YES;
         sheet=[self glass:R((self.bounds.size.width-266)/2,self.safeAreaInsets.top+60,266,54)];
         [self key:sheet at:R(216,5,44,44) symbol:@"xmark" label:T("Cancel","إلغاء") cmd:@"cancelMovie" on:NO];
         tip=caption(sheet,R(8,4,206,46),@"");
@@ -312,7 +388,11 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 }
 -(void)documentPicker:(UIDocumentPickerViewController*)vc didPickDocumentsAtURLs:(NSArray*)urls{
     NSURL *url=urls.firstObject;
-    if(url)[self put:[NSString stringWithFormat:@"open %@",url.path]];
+    if(url&&!opening){
+        opening=YES;
+        [self rebuild];
+        [self put:[NSString stringWithFormat:@"open %@",url.path]];
+    }
 }
 -(void)share:(NSString*)path{
     UIActivityViewController *share=[[UIActivityViewController alloc]initWithActivityItems:@[[NSURL fileURLWithPath:path]] applicationActivities:nil];
@@ -349,6 +429,13 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     if(session && !IS("record") && (recording||(!IS("track")&&!IS("scene")&&!IS("time")&&!IS("camera")&&![s hasPrefix:@"lens "]&&!IS("aspect")))){[self show:T("Stop tracking first","أوقف التتبع أولًا") kind:4];return;}
     BOOL wasOpen=menu;
     if(!IS("record")&&!IS("haptics"))[self pulse:0];
+    if(IS("enter")||IS("home")){
+        home=IS("home");
+        if(!home)entered=YES;
+        else [self put:@"pause"];
+        [self rebuild];
+        return;
+    }
     if(IS("menu")||IS("add")){
         if(fold)fold=NO;else{menu=!menu;add=IS("add");}
     }else if(IS("time")||IS("scene")||IS("camera")){
@@ -377,7 +464,7 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
         else if(IS("snap"))snap=!snap;
         else if(IS("fold"))fold=YES;
         else if(IS("open")){
-            UIDocumentPickerViewController *vc=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[[UTType typeWithIdentifier:@"public.data"]] asCopy:YES];
+            UIDocumentPickerViewController *vc=[[UIDocumentPickerViewController alloc]initForOpeningContentTypes:@[[UTType typeWithIdentifier:@"org.blenderfoundation.blender.file"] ?: [UTType typeWithIdentifier:@"public.data"]] asCopy:YES];
             vc.delegate=self;[self.window.rootViewController presentViewController:vc animated:YES completion:nil];
         }else if(IS("delete")){
             UIAlertController *alert=[UIAlertController alertControllerWithTitle:T("Delete selected?","حذف التحديد؟") message:nil preferredStyle:1];
@@ -413,6 +500,9 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 }
 @end
 static OrbitHUD *hud;
+#ifndef ORBIT_PORTABLE
+static NSMutableArray<UIGestureRecognizer *> *suspended;
+#endif
 API int orbit_start(void){
     if(!NSThread.isMainThread)return 0;
 #pragma clang diagnostic push
@@ -421,10 +511,29 @@ API int orbit_start(void){
     if(!w)w=UIApplication.sharedApplication.windows.firstObject;
 #pragma clang diagnostic pop
     if(!w.rootViewController||w.bounds.size.width<1)return 0;
-    if(!hud){hud=[[OrbitHUD alloc]initWithFrame:w.bounds];[w addSubview:hud];[hud setNeedsLayout];}
+    if(!hud){
+        UIView *root=w.rootViewController.view;
+        hud=[[OrbitHUD alloc]initWithFrame:root.bounds];
+        // GHOST registers desktop shortcuts directly on the MTKView.
+        // Prevent a single tap from driving two independent editors.
+#ifndef ORBIT_PORTABLE
+        suspended=[NSMutableArray new];
+        for(UIGestureRecognizer *gesture in root.gestureRecognizers){
+            if(gesture.enabled){[suspended addObject:gesture];gesture.enabled=NO;}
+        }
+#endif
+        [root addSubview:hud];
+        [hud setNeedsLayout];
+    }
     return 1;
 }
-API void orbit_end(void){[hud halt];[hud removeFromSuperview];hud=nil;}
+API void orbit_end(void){
+    [hud halt];[hud removeFromSuperview];hud=nil;
+#ifndef ORBIT_PORTABLE
+    for(UIGestureRecognizer *gesture in suspended)gesture.enabled=YES;
+    suspended=nil;
+#endif
+}
 API const char *orbit_next(void){return [hud next];}
 API void orbit_state(const double *p,const char *s){[hud state:p title:[NSString stringWithUTF8String:s]];}
 API int orbit_pose(double *p){return [hud pose:p];}

@@ -1,7 +1,7 @@
 """Studio Orbit. All Blender access stays on the host's main event loop."""
 from pathlib import Path
 from math import degrees, radians, isfinite, exp
-from time import monotonic
+from time import monotonic, strftime
 from uuid import uuid4
 import traceback
 import bpy
@@ -14,7 +14,7 @@ from . import actions, motion
 def destination(ext):
     root = Path.home()/'Documents'/'Studio'
     root.mkdir(parents=True, exist_ok=True)
-    return root/('Studio-'+uuid4().hex[:10]+ext)
+    return root/(strftime('Orbit-%Y%m%d-%H%M%S-')+uuid4().hex[:8]+ext)
 
 
 def new_camera(ctx):
@@ -260,18 +260,26 @@ class Workspace:
             if op in ('undo','redo'):
                 actions.checked(getattr(bpy.ops.ed,op)())
             else:actions.execute(dict(op=op))
-        elif op in ('share','save','open'):
+        elif op=='open':
+            src=Path(tail)
+            if src.suffix.lower()!='.blend' or not src.is_file():
+                raise ValueError('Select a .blend file')
+            with src.open('rb') as f:
+                header=f.read(16)
+            if len(header)<16 or not header.startswith((b'BLENDER',bytes.fromhex('28b52ffd'),bytes.fromhex('1f8b'))):
+                raise ValueError('Invalid .blend file')
+            if bpy.data.is_dirty:
+                if bpy.data.version[:2]>bpy.app.version[:2]:
+                    raise ValueError('Cannot back up a newer project')
+                actions.save(destination('.blend'))
+            actions.open_project(src)
+            # A reload invalidates every RNA reference and all pending edits.
+            self.__init__()
+        elif op in ('share','save'):
             if bpy.data.version[:2]>bpy.app.version[:2]:raise ValueError('Newer project')
             dest=destination('.blend')
             actions.save(dest)
-            if op=='open':
-                src=Path(tail)
-                if src.suffix.lower()!='.blend' or not src.is_file():raise ValueError('Select a .blend file')
-                actions.open_project(src)
-                self.initial=True
-                self.dirty=True
-            elif op=='share':return dest
-            else:return 'saved'
+            return dest if op=='share' else 'saved'
         elif op=='render':
             if not s.camera:raise ValueError('Add a camera first')
             path=destination('.png')

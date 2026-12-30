@@ -37,8 +37,8 @@ with zipfile.ZipFile(src) as z, zipfile.ZipFile(out,'x',compression=8,compressle
             continue
         if name==base+'Info.plist':
             p=plistlib.loads(z.read(name))
-            p.update(CFBundleIdentifier='org.localstudio.phonepanel',CFBundleDisplayName='Studio Orbit',CFBundleVersion='521',
-                     CFBundleShortVersionString='5.2.1',UIDeviceFamily=[1],
+            p.update(CFBundleIdentifier='org.localstudio.phonepanel',CFBundleDisplayName='Studio Orbit',CFBundleVersion='522',
+                     CFBundleShortVersionString='5.2.2',UIDeviceFamily=[1],
                      NSCameraUsageDescription='Track your iPhone to animate a virtual camera. Camera images are not saved.',
                      NSMotionUsageDescription='Use device orientation to animate the scene camera.',
                      CFBundleIcons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Orbit60']}},
@@ -61,12 +61,14 @@ with zipfile.ZipFile(out) as z, zipfile.ZipFile(src) as original:
     assert z.testzip() is None and len(set(z.namelist()))==len(z.namelist())
     info=plistlib.loads(z.read(base+'Info.plist'))
     assert info['CFBundleIdentifier']=='org.localstudio.phonepanel'
-    assert info['MinimumOSVersion']=='26.0' and 1 in info['UIDeviceFamily']
+    assert info['MinimumOSVersion']=='26.0' and info['UIDeviceFamily']==[1]
     assert z.read(framework+'Orbit')==native
+    assert info['UIFileSharingEnabled'] and 'blend' in info['CFBundleDocumentTypes'][0]['CFBundleTypeExtensions']
+    assert all('UIInterfaceOrientation'+x in info['UISupportedInterfaceOrientations'] for x in ('Portrait','LandscapeLeft','LandscapeRight'))
     assert z.getinfo(framework+'Orbit').external_attr>>16 & 0o111
     assert plistlib.loads(z.read(framework+'Info.plist'))['CFBundleExecutable']=='Orbit'
     assert info['NSCameraUsageDescription'] and info['NSMotionUsageDescription']
-    assert info['CFBundleShortVersionString']=='5.2.1' and info['CFBundleExecutable']=='Blender'
+    assert info['CFBundleShortVersionString']=='5.2.2' and info['CFBundleExecutable']=='Blender'
     exe=base+'Blender'
     assert z.getinfo(exe).external_attr>>16 & 0o111
     with z.open(exe) as f:
