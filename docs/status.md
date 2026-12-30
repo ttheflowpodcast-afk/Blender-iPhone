@@ -1,3 +1,24 @@
+# Orbit 2.1 · Blender 5.2.0 · 2026-12-30
+
+The active package on this branch is Studio Orbit 2.1, bundle version 5.2.2 (522). The bundled executable comes from the [community iOS build](https://github.com/ReiAyanami0/Blender-IOS). The original IPA is pinned to SHA-256 `36469a66ba37fb8197c60ddd77881844c1092cf72b5d253d4ceb0d54a48340e6`. This branch does not incorporate the separate 5.3.1 source port.
+
+## Checks for this build
+
+[GitHub run 52764047565](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047565) passed both jobs at commit 57c1fd8. [Artifact 18246451606](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047565/artifacts/18246451606) is a 242,364,393-byte ZIP containing the unsigned IPA, digest and installation guide, retained until 2027-01-13 13:54 UTC. The IPA SHA-256 recorded before upload is `4b436ae1c5deba088de1d07b4dc6f7f3ae40b1d9d780aa5c9b823b47d91e1581`. The ZIP digest is `405aed9f1ee0d3e3b556b671ef390d656db3152ef59e91acdbb47ab747924563`.
+
+* Linux Blender 5.2.0 at 390×844 and 844×390 under Xvfb passed fullscreen entry, selection, numeric and continuous transforms, cancel, keyframes, synthetic camera movement and both output aspect ratios. A file with spaces and Arabic characters in its name reopened with the expected active object, position and camera. Missing files, unsupported extensions and a bad header were rejected. Projects open as copies with embedded scripts and imported UI disabled. Linked assets are not copied.
+* A Linux test library exercised the packaged Python registration, ctypes command interface and persistent event timer across a real file reload. The test writes 2.5, saves a copy, changes the value to 8, opens the copy and requires 2.5 in the next snapshot before accepting the success message. The library is excluded from the application.
+* Cycles produced 160×90 and 90×160 PNG files. The movie test used a stand-in encoder to check timestamps, cleanup on cancellation, error handling and frame restoration. It does not confirm hardware H.264 output.
+* The package verifier checks ZIP CRCs, duplicate names, arm64 device headers, minimum OS, orientations, file registration, matching engine bytes and matching embedded scripts. The Linux framework build uses LLVM and public declarations. The [Apple SDK workflow](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047552) is separate.
+
+## Layout and device review
+
+The single centered start screen switches to two columns in landscape. A persistent top-only mode selector put frequent actions out of reach in portrait. The chosen design places labeled modes at the bottom in portrait and across the upper edge in landscape to keep vertical space for the viewport. Object tools move to a side rail in landscape. The offset grip avoids covering the origin and offers numeric entry on tap. The menu is a bottom sheet in portrait and an edge panel in landscape. Collapse controls with Focus.
+
+No iPhone or simulator visual captures were obtained. Physical installation, startup reliability, full desktop suppression, orientation changes, document providers, Arabic and English text fit, large Dynamic Type, VoiceOver focus, handedness, keyboard, touch conflicts, camera permission denial, ARKit, haptic feedback, Reduce Motion, Reduce Transparency, thermal and memory pressure, large scenes, missing assets and actual MP4 encoding remain pending on iPhone 16e with iOS 26. A signing tool must sign Orbit.framework and the host app. Back up documents first.
+
+---
+
 # Session checkpoint
 
 ## Verified
