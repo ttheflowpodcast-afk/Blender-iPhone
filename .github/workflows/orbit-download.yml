@@ -1,0 +1,35 @@
+name: Studio Orbit 2.1 · iPhone IPA
+on:
+  push:
+    branches: [feature/orbit-iphone-52]
+    paths: ['.github/workflows/orbit-download.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  download:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve Xcode build from the application repository
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52764047552
+          name: Studio-Orbit-2.1-Xcode-unsigned
+          path: package
+      - name: Check the pinned IPA and ZIP integrity
+        working-directory: package
+        run: |
+          set -euo pipefail
+          echo "0fed5407bad5c17f11ac32e8cb16c436a32eaa8bb9baf4f87c0567332f72ce31  Studio-Orbit-2.1-iPhone.ipa" | sha256sum --check
+          unzip -tq Studio-Orbit-2.1-iPhone.ipa
+      - name: Offer the unmodified IPA without an outer ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: package/Studio-Orbit-2.1-iPhone.ipa
+          retention-days: 90
+          if-no-files-found: error
