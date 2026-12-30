@@ -1,0 +1,34 @@
+name: Verify and stage the Orbit 2.1 iPhone download
+on:
+  push:
+    branches: [delivery/orbit-2-1-ipa]
+    paths: ['.github/workflows/orbit-ipa-asset.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52764047552
+          name: Studio-Orbit-2.1-Xcode-unsigned
+          path: verified
+      - name: Check Xcode output before adding both files to the draft
+        working-directory: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ipa=Studio-Orbit-2.1-iPhone.ipa
+          tag=studio-orbit-2.1-beta.1
+          echo "0fed5407bad5c17f11ac32e8cb16c436a32eaa8bb9baf4f87c0567332f72ce31  $ipa" | sha256sum --check
+          unzip -tq "$ipa"
+          sha256sum "$ipa" > SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/504019213" | jq -e --arg tag "$tag" '.draft and .prerelease and .tag_name==$tag and .target_commitish=="57c1fd8463c2bfa9b3e169b66e3b8934e18037bc812c606a683eb19b5b516d6d"'
+          gh release upload "$tag" "$ipa" SHA256SUMS.txt
