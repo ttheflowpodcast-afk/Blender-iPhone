@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exchange dependency installations only within this Actions run. Keep symlinks,
+# Exchange verified dependency installations between build jobs. Keep symlinks,
 # modes and the original absolute prefix used in CMake exports and shebangs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,7 +26,12 @@ file="$RUNNER_TEMP/$stage.tar.gz"
 manifest="build/$stage.manifest"
 mkdir -p build
 identity() {
-    echo "$stage $GITHUB_RUN_ID $GITHUB_SHA $host $PWD"
+    if [[ "$mode" == restore && "$stage" == host-llvm && "${PINNED_LLVM:-}" == true ]]; then
+        # A single trusted prior run, additionally pinned by its inner tar SHA-256.
+        echo "$stage 52481286661 e046ba79aa80c57a282cbc7c062eaee62a4b45cdd1b766fabc5abb2403f52f20 $host $PWD"
+    else
+        echo "$stage $GITHUB_RUN_ID $GITHUB_SHA $host $PWD"
+    fi
     xcodebuild -version
     xcrun --sdk macosx --show-sdk-version
     xcrun --sdk iphoneos --show-sdk-version

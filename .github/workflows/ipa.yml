@@ -2,6 +2,10 @@ name: iPhone Studio unsigned IPA
 on:
   workflow_dispatch:
     inputs:
+      resume_llvm:
+        description: Reuse verified Intel LLVM from run 52481286661 before its expiry
+        type: boolean
+        default: false
       runner:
         description: Standard macOS runner
         type: choice
@@ -13,6 +17,7 @@ on:
         default: macos-26-intel
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: iphone-531-${{ github.ref }}-${{ inputs.runner }}
   cancel-in-progress: false
@@ -31,7 +36,23 @@ jobs:
       - uses: ./.github/actions/prepare-apple
         with:
           stage: host-llvm
+      - name: Restore previous pinned LLVM archive
+        if: inputs.resume_llvm && inputs.runner == 'macos-26-intel'
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52481286661
+          artifact-ids: 18146605882
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Verify prior build, tools, SDK, recipe and archive digest
+        if: inputs.resume_llvm && inputs.runner == 'macos-26-intel'
+        env:
+          PINNED_LLVM: 'true'
+          STAGE_SHA256: 9f7e86fa906d2f3650faedb88c0d9611790e1b38746b3535da3ce0ae631e2439
+        run: bash scripts/stage531.sh restore host-llvm
       - name: Build host-llvm from source
+        if: inputs.resume_llvm != true || inputs.runner != 'macos-26-intel'
         timeout-minutes: 310
         run: bash scripts/build-stage531.sh host-llvm
       - name: Check and archive host-llvm

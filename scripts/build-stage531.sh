@@ -13,5 +13,8 @@ case "$1" in
     host-llvm|ios-llvm) unset STUDIO_VERIFIED_LLVM ;;
     *) exit 2 ;;
 esac
+if [[ "$1" == host-deps || "$1" == ios-deps ]]; then
+    python3 scripts/phone-deps.py vendor/phone531
+fi
 df -h .
 bash scripts/source531.sh "$1" 2>&1 | tee "$RUNNER_TEMP/$1.log"
