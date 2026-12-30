@@ -13,7 +13,7 @@ libraries={
 'CoreGraphics':'_CGColorSpaceCreateDeviceRGB _CGColorSpaceRelease _CGBitmapContextCreate _CGContextDrawImage _CGContextRelease',
 'UniformTypeIdentifiers':'UTType',
 'ARKit':'ARSession ARWorldTrackingConfiguration',
-'UIKit':'_UIAccessibilityIsReduceMotionEnabled _UIAccessibilityIsReduceTransparencyEnabled UIView UIColor UIImage UIFont UILabel UIButton UIApplication UIGlassEffect UIVisualEffectView UISelectionFeedbackGenerator UIImpactFeedbackGenerator UINotificationFeedbackGenerator UITapGestureRecognizer UIPanGestureRecognizer UIPinchGestureRecognizer UIAlertController UIAlertAction UIDocumentPickerViewController UIActivityViewController',
+'UIKit':'_UIAccessibilityIsReduceMotionEnabled _UIAccessibilityIsReduceTransparencyEnabled UIView UIColor UIImage UIImageView UIImageSymbolConfiguration UIFont UILabel UIButton UIApplication UIGlassEffect UIVisualEffectView UISelectionFeedbackGenerator UIImpactFeedbackGenerator UINotificationFeedbackGenerator UITapGestureRecognizer UIPanGestureRecognizer UIPinchGestureRecognizer UIAlertController UIAlertAction UIDocumentPickerViewController UIActivityViewController',
 }
 args=[]
 for i,(name,syms) in enumerate(libraries.items()):

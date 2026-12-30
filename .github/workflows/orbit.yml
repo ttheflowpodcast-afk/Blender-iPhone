@@ -9,23 +9,19 @@ permissions:
 jobs:
   iphone:
     if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
-    runs-on: macos-26-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Compile UIKit, ARKit and AVFoundation for arm64 iPhoneOS
+      - name: Build the arm64 iPhone framework with LLVM 19
         run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19
+          export PATH="/usr/lib/llvm-19/bin:$PATH"
           bash packaging/Orbit/build.sh
-          otool -L build/orbit/Orbit
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
       - name: Verify pinned engine, package and compare every bundled script
         run: |
           set -euo pipefail
@@ -76,10 +72,16 @@ jobs:
           export XDG_RUNTIME_DIR=$(mktemp -d)
           mkdir -p build
           for size in 390x844 844x390; do
-            timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp"               bash packaging/test.sh | tee "build/$size.log"
+            timeout 150 xvfb-run -a -s "-screen 0 ${size}x24 -nolisten tcp" bash packaging/test.sh | tee "build/$size.log"
             grep -q "AREA ${size/x/ }" "build/$size.log"
             grep -q BLEND_ROUNDTRIP_PASS "build/$size.log"
             grep -q STUDIO_VIEW_PASS "build/$size.log"
           done
           BLENDER_USER_SCRIPTS="$PWD/build/teststudio" "$BLENDER" -b -t 3 --disable-autoexec --python-exit-code 1 -P packaging/test_render.py | tee build/render.log
           grep -q RENDER_PASS build/render.log
+      - name: Exercise startup, ctypes and the persistent timer with a test library
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          timeout 120 xvfb-run -a -s "-screen 0 390x844x24 -nolisten tcp" bash packaging/test_startup.sh | tee build/startup.log
+          grep -q EMBEDDED_PASS build/startup.log

@@ -71,7 +71,12 @@ __attribute__((objc_root_class)) @interface NSObject
 +(UIFont*)systemFontOfSize:(CGFloat)s weight:(CGFloat)w;
 +(UIFont*)preferredFontForTextStyle:(NSString*)s;
 @end
+@interface UIImageSymbolConfiguration:NSObject
++(instancetype)configurationWithPointSize:(CGFloat)size weight:(NSInteger)weight;
+@end
+#define UIImageSymbolWeightLight 3
 @interface UIImage:NSObject
++(instancetype)systemImageNamed:(NSString*)name withConfiguration:(UIImageSymbolConfiguration*)cfg;
 +(UIImage*)systemImageNamed:(NSString*)s;
 @end
 @interface CALayer:NSObject
@@ -99,8 +104,12 @@ __attribute__((objc_root_class)) @interface NSObject
 -(void)setNeedsLayout;
 -(void)layoutSubviews;
 -(void)safeAreaInsetsDidChange;
+@property(readonly) NSArray *gestureRecognizers;
 -(void)addGestureRecognizer:(UIGestureRecognizer*)g;
 +(void)animateWithDuration:(double)t delay:(double)d options:(NSUInteger)o animations:(void(^)(void))a completion:(void(^)(BOOL))c;
+@end
+@interface UIImageView:UIView
+-(instancetype)initWithImage:(UIImage*)image;
 @end
 @interface UIViewController:NSObject
 @property(readonly) UIViewController *presentedViewController;
@@ -150,6 +159,7 @@ __attribute__((objc_root_class)) @interface NSObject
 @property(readonly) UIView *contentView;
 @end
 @interface UIGestureRecognizer:NSObject
+@property BOOL enabled;
 -(instancetype)initWithTarget:(id)t action:(SEL)a;
 @property(readonly) NSInteger state;
 @property(readonly) UIView *view;

@@ -134,13 +134,9 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
     UIView *mark=[[UIView alloc]initWithFrame:R(brand-48,top,96,96)];
     mark.backgroundColor=[UIColor colorWithRed:.19 green:.118 blue:.079 alpha:1];
     mark.layer.cornerRadius=32;[chrome addSubview:mark];
-#ifndef ORBIT_PORTABLE
     UIImageSymbolConfiguration *config=[UIImageSymbolConfiguration configurationWithPointSize:56 weight:UIImageSymbolWeightLight];
     UIImageView *logo=[[UIImageView alloc]initWithImage:[UIImage systemImageNamed:@"cube.transparent" withConfiguration:config]];
     logo.tintColor=amber();logo.center=CGPointMake(48,48);[mark addSubview:logo];
-#else
-    caption(mark,mark.bounds,@"◇").textColor=amber();
-#endif
     UILabel *brandName=caption(chrome,R(brand-width/2,top+102,width,54),@"Orbit");
     brandName.font=[UIFont systemFontOfSize:43 weight:.66];
     UILabel *engine=caption(chrome,R(brand-width/2,top+157,width,25),@"Blender 5.2");
@@ -352,7 +348,7 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 }
 -(void)closeMenu{menu=NO;[self rebuild];}
 -(void)pick:(UITapGestureRecognizer*)g{
-    if(mode==1||fold)return;
+    if(mode==1||fold||exporting)return;
     CGPoint p=[g locationInView:self];
     [self put:[NSString stringWithFormat:@"pick %.6f %.6f",p.x/self.bounds.size.width,1-p.y/self.bounds.size.height]];
 }
@@ -500,9 +496,8 @@ static UILabel *caption(UIView *v,CGRect r,NSString *title){
 }
 @end
 static OrbitHUD *hud;
-#ifndef ORBIT_PORTABLE
-static NSMutableArray<UIGestureRecognizer *> *suspended;
-#endif
+static NSMutableArray *suspended;
+API void orbit_end(void);
 API int orbit_start(void){
     if(!NSThread.isMainThread)return 0;
 #pragma clang diagnostic push
@@ -511,17 +506,18 @@ API int orbit_start(void){
     if(!w)w=UIApplication.sharedApplication.windows.firstObject;
 #pragma clang diagnostic pop
     if(!w.rootViewController||w.bounds.size.width<1)return 0;
+    if(hud&&!hud.superview)orbit_end();
     if(!hud){
         UIView *root=w.rootViewController.view;
         hud=[[OrbitHUD alloc]initWithFrame:root.bounds];
         // GHOST registers desktop shortcuts directly on the MTKView.
         // Prevent a single tap from driving two independent editors.
-#ifndef ORBIT_PORTABLE
         suspended=[NSMutableArray new];
-        for(UIGestureRecognizer *gesture in root.gestureRecognizers){
+        NSArray *gestures=root.gestureRecognizers;
+        for(NSUInteger i=0;i<gestures.count;i++){
+            UIGestureRecognizer *gesture=gestures[i];
             if(gesture.enabled){[suspended addObject:gesture];gesture.enabled=NO;}
         }
-#endif
         [root addSubview:hud];
         [hud setNeedsLayout];
     }
@@ -529,10 +525,10 @@ API int orbit_start(void){
 }
 API void orbit_end(void){
     [hud halt];[hud removeFromSuperview];hud=nil;
-#ifndef ORBIT_PORTABLE
-    for(UIGestureRecognizer *gesture in suspended)gesture.enabled=YES;
+    for(NSUInteger i=0;i<suspended.count;i++){
+        UIGestureRecognizer *gesture=suspended[i];gesture.enabled=YES;
+    }
     suspended=nil;
-#endif
 }
 API const char *orbit_next(void){return [hud next];}
 API void orbit_state(const double *p,const char *s){[hud state:p title:[NSString stringWithUTF8String:s]];}

@@ -1,17 +1,45 @@
 name: Orbit Apple SDK check
 on:
+  workflow_dispatch:
   push:
-    branches: [feature/studio-2-ios-native]
-    paths: ['packaging/Orbit/**']
+    branches: [feature/orbit-iphone-52]
+    paths: ['.github/workflows/orbit-sdk.yml', 'packaging/**', 'studio/**']
 permissions:
   contents: read
 jobs:
-  sdk:
-    if: github.event.repository.private == false
-    runs-on: macos-26
-    timeout-minutes: 12
+  iphone:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: bash packaging/Orbit/build.sh
+      - name: Compile UIKit, ARKit and AVFoundation for arm64 iPhoneOS
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          bash packaging/Orbit/build.sh
+          otool -L build/orbit/Orbit
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify pinned engine, package and compare every bundled script
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o upstream.ipa https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa
+          python3 packaging/package.py upstream.ipa Studio-Orbit-2.1-iPhone.ipa
+          shasum -a 256 Studio-Orbit-2.1-iPhone.ipa > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Studio-Orbit-2.1-Xcode-unsigned
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            Studio-Orbit-2.1-iPhone.ipa
+            SHA256SUMS.txt
+            docs/install-ar.md

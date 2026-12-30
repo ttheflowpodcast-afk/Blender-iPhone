@@ -1,37 +1,21 @@
-# Studio Orbit 2.0 β1 • Blender على iPhone
+# Studio Orbit 2.1 للآيفون
 
-**[⬇ تنزيل Studio-Orbit-2.0-beta1.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Studio-Orbit-2.0-beta1.ipa)**　·　**[دليل التثبيت والتشغيل بالعربية](docs/install-ar.md)**　·　[صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.0-beta.1)
+**[تنزيل حزمة الاختبار من GitHub Actions](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/workflows/orbit.yml?query=branch%3Afeature%2Forbit-iphone-52)** · [دليل التثبيت والتحكم](docs/install-ar.md) · [نتائج الاختبارات](docs/status.md)
 
-**iOS 26 أو أحدث** · **حوالي 231 MiB** · **نسخة تجريبية تتطلب توقيعك الشخصي**
-
-تضع واجهة Orbit أدوات المشهد والكاميرا والخط الزمني فوق مشهد Blender. عند تدوير الهاتف ينتقل شريط التحكم من الأسفل إلى الجانب، وتبقى نسبة التصوير مستقلة. اختر 9:16 للّقطات العمودية أو 16:9 للأفقية.
-
-> نسخة تجريبية غير رسمية تستخدم [محرك Blender 5.2.0 المجتمعي](https://github.com/ReiAyanami0/Blender-IOS) مع مكوّن UIKit أصلي. تم التحقق من بنية الحزمة وأوامر المشهد على الكمبيوتر. التثبيت والتشغيل على الآيفون، وظهور الواجهة الزجاجية، والتتبّع والاهتزاز وترميز الفيديو لم تُختبر على جهاز فعلي. [النسخة السابقة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-5.2-panel.1) تبقى متاحة.
+نسخة تجريبية غير رسمية للآيفون بنظام **iOS 26 أو أحدث**. تضم محرّك [Blender 5.2.0 المجتمعي](https://github.com/ReiAyanami0/Blender-IOS) وواجهة UIKit بالعربية والإنجليزية. رقم الحزمة 5.2.2. التوقيع والتشغيل على جهاز حقيقي قيد التحقق.
 
 ## ابدأ هنا
 
-1. نزّل ملف **IPA** من الرابط أعلاه. عند استخدام صفحة الإصدار ستجده ضمن **Assets**.
-2. وقّع الملف وثبّته باستخدام **Sideloadly** أو **AltStore Classic** وفق [دليل التثبيت خطوة بخطوة](docs/install-ar.md).
-3. افتح **Studio Orbit**، والمس المكعب لتحديده ثم اسحب المقبض. احفظ نسخة من قائمة **•••**. استخدم مشاريع تجريبية فقط.
+1. سجّل الدخول إلى GitHub، وافتح آخر بناء ناجح من الرابط أعلاه. اختر **Studio-Orbit-2.1-iPhone-unsigned** من قسم **Artifacts**. تبقى الحزمة متاحة 14 يومًا من تاريخ البناء.
+2. فك ضغط ملف ZIP مرة واحدة للحصول على **Studio-Orbit-2.1-iPhone.ipa** وملف البصمة ودليل التثبيت. انسخ مشاريعك احتياطيًا قبل التحديث ثم وقّع التطبيق والمكوّن المضمّن معًا.
+3. اختر **ابدأ التحرير** للمشهد الافتراضي أو **فتح ملف ‎.blend‎** لنسخة محلية موثوقة. يمكنك استخدام [مشهد تجريبي](examples/Studio-Scene.zip) بعد فك الضغط. لا يجمع الاستيراد الخامات الخارجية.
+4. اختر مجسمًا واسحب المقبض البرتقالي بجواره، أو اضبط المحور بالمسطرة أو بإدخال الرقم. بدّل إلى الكاميرا لاختيار 9:16 أو 16:9، وإلى التحريك لمعاينة الخط الزمني.
+5. من رمز المجلد اختر **حفظ نسخة**. توجد النسخ في تطبيق «الملفات» داخل مجلد Studio في مستندات التطبيق. اختر **مشاركة** لإرسال نسخة إلى مكان آخر.
 
-## ملفات التنزيل
+## للمطورين
 
-| الملف | الاستخدام |
-| --- | --- |
-| [Studio-Orbit-2.0-beta1.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Studio-Orbit-2.0-beta1.ipa) | التطبيق للتوقيع والتثبيت |
-| [Studio-Scene.zip](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1/Studio-Scene.zip) | مثال اختياري. فك الضغط كاملًا وافتح **مشهد.blend** |
-| [SHA256SUMS.txt](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/SHA256SUMS.txt) | بصمات الملفات للتحقق قبل التوقيع |
-| [Blender-source.tar.xz](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.0-beta.1/Blender-source.tar.xz) | مصدر المحرك للمطورين |
-
-![نتيجة رندر المشهد التجريبي باستخدام Cycles على الكمبيوتر](evidence/clean.png)
-
-*رندر للمشهد التجريبي باستخدام Cycles على الكمبيوتر.*
-
-## خريطة المشروع
-
-- [ملفات إصدار Studio Orbit 2.0 β1](https://github.com/ttheflowpodcast-afk/Blender-iPhone/tree/studio-orbit-2.0-beta.1/packaging) تشمل مصدر واجهة UIKit وأوامر الحركة وطريقة تجهيز الحزمة. راجع أيضًا [سكربتات بناء المحرك](https://github.com/ReiAyanami0/Blender-IOS/tree/main/scripts).
-- [ios](ios/) و[native](native/) و[studio](studio/) تضمّ تجربة الواجهة الأصلية والجسر مع Blender وأوامر المشهد.
-- [دليل البناء](docs/build.md) · [الاختبارات](tests/) · [حالة التنفيذ](docs/status.md) · [توافق الميزات](docs/feature-matrix.md) · [تصميم الواجهة](docs/design.md) · [مصادر المحرك](docs/platform.md)
-- [الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new) · [سجل البناء](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions)
+- [مصدر الواجهة ومسار البناء](packaging/) و[المحرك الأصلي](https://github.com/ReiAyanami0/Blender-IOS/releases/download/source/Blender-source.tar.xz)
+- [اختبارات Blender وبناء LLVM](.github/workflows/orbit.yml) و[بناء Xcode المستقل](.github/workflows/orbit-sdk.yml)
+- [حالة التنفيذ والقيود](docs/status.md) و[الإبلاغ عن مشكلة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/issues/new)
 
 Unofficial project, independent of the Blender Foundation. Integration code under [GPL-2.0-or-later](COPYING). The combined experimental distribution uses [GPL-3.0-or-later](docs/GPL-3.0.txt).
