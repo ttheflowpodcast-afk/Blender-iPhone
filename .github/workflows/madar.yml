@@ -1,0 +1,108 @@
+name: Madar · iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [madar/iphone-52]
+    paths: ['Madar/**', 'native/**', '.github/workflows/madar.yml']
+permissions:
+  contents: read
+jobs:
+  sdk:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Xcode and type check iPhoneOS
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          bash Madar/Tools/apple.sh check
+      - name: Run bridge units on macOS and compile for iPhone
+        run: |
+          bash Madar/Tools/units.sh
+          xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header native/Studio.h -emit-library -static -module-name MadarUI Madar/App/*.swift -o build/libMadarUI.a
+          xcrun nm -gU build/libMadarUI.a | grep _MadarAttach
+          xcrun xcstringstool compile Madar/Resources/Localizable.xcstrings --output-directory build
+  engine:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 libegl1 libxrender1 libxi6 libxkbcommon0 libxfixes3 libxxf86vm1 python3-dev ffmpeg
+          swiftc --version
+      - name: Fetch verified host engine
+        run: |
+          set -euo pipefail
+          archive=blender-5.2.0-linux-x64.tar.xz
+          sha=$(python3 -c 'import json;print(json.load(open("Madar/Engine.lock.json"))["host_52_archive_sha256"])')
+          cd "$RUNNER_TEMP"
+          for origin in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release https://mirrors.dotsrc.org/blender/blender-release; do
+            if curl -fsSL --max-time 180 --retry 1 "$origin/Blender5.2/$archive" -o "$archive" &&
+              echo "$sha  $archive" | sha256sum --check; then break; fi
+          done
+          echo "$sha  $archive" | sha256sum --check
+          tar -xf "$archive"
+          echo "BLENDER=$RUNNER_TEMP/blender-5.2.0-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Validate round trips, edit operations, camera and HD output
+        run: |
+          bash Madar/Tools/check.sh
+          bash Madar/Tools/hd.sh
+  device:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          sudo xcode-select -s "$DEVELOPER_DIR"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          uname -m
+          df -h .
+          git lfs version
+      - name: Resolve pinned source and libraries
+        run: bash Madar/Tools/fetch.sh
+      - name: Build Madar using Blender source and audit IPA
+        run: |
+          set -euo pipefail
+          if ! bash Madar/Tools/apple.sh device > "$RUNNER_TEMP/device.log" 2>&1; then
+            grep -E 'error:|CMake Error|Undefined symbols|fatal:|BUILD FAILED' "$RUNNER_TEMP/device.log" | head -50 || true
+            tail -70 "$RUNNER_TEMP/device.log"
+            exit 1
+          fi
+          tail -20 "$RUNNER_TEMP/device.log"
+          cd dist
+          mv Madar-*-unsigned.ipa Madar-2.0-iPhone.ipa
+          shasum -a 256 Madar-2.0-iPhone.ipa > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: Madar-device-diagnostics
+          path: ${{ runner.temp }}/device.log
+          retention-days: 3
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Madar-2.0-unsigned
+          path: dist/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error

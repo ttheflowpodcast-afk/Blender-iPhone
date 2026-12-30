@@ -1,0 +1,127 @@
+{
+  "version": "5.2.0",
+  "source": "2bc556e58e82eb3a801895f2cb1881c0267e5cd5",
+  "archive": "https://github.com/ReiAyanami0/Blender-IOS/releases/download/source/Blender-source.tar.xz",
+  "sha256": "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f",
+  "ios_arm64": "393201c7c8525941553f6a96e19b909d6b3bfc4f",
+  "macos_arm64": "a3e20428fb0ab2231903608cdca90301e130dbfc",
+  "license": "GPL-3.0-or-later",
+  "desktop_reference": "6dba84d904e6d8ed72ba6c96396bd0417bf821b5",
+  "official_ios": "a1de44dd54af75a4c8c4a29a5fed2a1334a87446",
+  "host_52_archive_sha256": "96f6c181a30f4950607839dc84d42a354b250d8a0231b098b59b7bc69c351c48",
+  "versions_sha256": "e8edc9300747c8a69514757e880993bfa6bccfe5c6764ab1fef705ebd7a8f691",
+  "source_recipes": {
+    "OPENCOLORIO": {
+      "VERSION": "2.5.0",
+      "URI": "https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v${OPENCOLORIO_VERSION}.tar.gz",
+      "HASH": "41d6b62ac672ed333ebfdcc1108407e0",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:BSD-3-Clause"
+    },
+    "OPENIMAGEIO": {
+      "VERSION": "v3.1.13.1",
+      "URI": "https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/${OPENIMAGEIO_VERSION}.tar.gz",
+      "HASH": "9f6f083900680b79ca4a136270103844",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:Apache-2.0"
+    },
+    "OPENEXR": {
+      "VERSION": "3.4.10",
+      "URI": "https://github.com/AcademySoftwareFoundation/openexr/archive/v${OPENEXR_VERSION}.tar.gz",
+      "HASH": "8926ba09c4e4cd21c7a0fa2d2b39fa82",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:BSD-3-Clause"
+    },
+    "IMATH": {
+      "VERSION": "3.2.2",
+      "URI": "https://github.com/AcademySoftwareFoundation/Imath/archive/v${IMATH_VERSION}.tar.gz",
+      "HASH": "e29f25ce926ac53d8e0a52197299f61b",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:BSD-3-Clause"
+    },
+    "TBB": {
+      "VERSION": "v2022.3.0",
+      "URI": "https://github.com/uxlfoundation/oneTBB/archive/refs/tags/${TBB_VERSION}.tar.gz",
+      "HASH": "2b242c465b194ac8e1451ea1354873ae",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:Apache-2.0"
+    },
+    "OPENSUBDIV": {
+      "VERSION": "v3_7_0",
+      "URI": "https://github.com/PixarAnimationStudios/OpenSubdiv/archive/${OPENSUBDIV_VERSION}.tar.gz",
+      "HASH": "470d53c4d4335a601c33a052ce7c33b4",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "TOST-1.0"
+    },
+    "OPENVDB": {
+      "VERSION": "13.0.0",
+      "URI": "https://github.com/AcademySoftwareFoundation/openvdb/archive/v${OPENVDB_VERSION}.tar.gz",
+      "HASH": "7a10f529ed12d9e3ed6d3fd50f157378",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:MPL-2.0"
+    },
+    "FFMPEG": {
+      "VERSION": "8.1",
+      "URI": "http://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.bz2",
+      "HASH": "c07039598df7d64d3c8b42c4e25b1959fc908621c6f6c2946881133f3b27eda2",
+      "HASH_TYPE": "SHA256",
+      "LICENSE": "SPDX:LGPL-2.1-or-later"
+    },
+    "PYTHON": {
+      "VERSION": "3.13.13",
+      "URI": "https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tar.xz",
+      "HASH": "3a19dd420883dd599728c9dd07c141e7",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:Python-2.0"
+    },
+    "NUMPY": {
+      "VERSION": "2.3.4",
+      "URI": "https://github.com/numpy/numpy/releases/download/v${NUMPY_VERSION}/numpy-${NUMPY_VERSION}.tar.gz",
+      "HASH": "8717ed1828a8a390c454c6636e91c46a",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:BSD-3-Clause"
+    },
+    "FREETYPE": {
+      "VERSION": "2.13.3",
+      "URI": "http://prdownloads.sourceforge.net/freetype/freetype-${FREETYPE_VERSION}.tar.gz",
+      "HASH": "ac1f0b517f62bd40d50bc995faa5741d",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:FTL"
+    },
+    "PNG": {
+      "VERSION": "1.6.58",
+      "URI": "http://prdownloads.sourceforge.net/libpng/libpng-${PNG_VERSION}.tar.xz",
+      "HASH": "28eb403f51f0f7405249132cecfe82ea5c0ef97f1b32c5a65828814ae0d34775",
+      "HASH_TYPE": "SHA256",
+      "LICENSE": "SPDX:libpng-2.0"
+    },
+    "ZLIB": {
+      "VERSION": "1.3.1",
+      "URI": "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz",
+      "HASH": "9855b6d802d7fe5b7bd5b196a2271655",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:Zlib"
+    },
+    "JPEG": {
+      "VERSION": "2.1.3",
+      "URI": "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/${JPEG_VERSION}.tar.gz",
+      "HASH": "627b980fad0573e08e4c3b80b290fc91",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:BSD-3-Clause"
+    },
+    "FMT": {
+      "VERSION": "12.1.0",
+      "URI": "https://github.com/fmtlib/fmt/archive/refs/tags/${FMT_VERSION}.tar.gz",
+      "HASH": "ea7de4299689e12b6dddd392f9896f08fb0777ac7168897a244a6d6085043fea",
+      "HASH_TYPE": "SHA256",
+      "LICENSE": "SPDX:MIT"
+    },
+    "LLVM": {
+      "VERSION": "20.1.8",
+      "URI": "https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/llvm-project-${LLVM_VERSION}.src.tar.xz",
+      "HASH": "915e251a657450a2ba8e4c106e4f9555",
+      "HASH_TYPE": "MD5",
+      "LICENSE": "SPDX:Apache-2.0 WITH LLVM-exception"
+    }
+  }
+}

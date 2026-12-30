@@ -1,3 +1,9 @@
+# Madar 2.0 · GitHub Actions qualification
+
+The active target is Madar. Check the [device, SDK and engine jobs](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/workflows/madar.yml) for the current revision. [Linux results](QA.md) do not establish iPhone compatibility. No iPhone launch or physical device test has been performed yet.
+
+---
+
 # Studio Orbit 2.1 · iPhone download · 2026-12-30
 
 The [IPA download page](../IPA/) points to the unsigned arm64 build for iOS 26. [Xcode 26.4.1 with the iPhoneOS 26.4 SDK](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047552) compiled the UIKit framework and packaged the community Blender 5.2.0 executable from the pinned upstream IPA. The application source revision is `57c1fd8463c2bfa9b3e169b66e3b8934e18037bc812c606a683eb19b5b516d6d`.
