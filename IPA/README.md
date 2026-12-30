@@ -1,8 +1,8 @@
 # تحميل Studio Orbit للآيفون
 
-## [⬇ Studio-Orbit-2.1-iPhone.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52765112368/artifacts/18247830130)
+## [⬇ Studio-Orbit-2.1-iPhone.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/Studio-Orbit-2.1-iPhone.ipa)
 
-سجّل الدخول إلى GitHub ثم اضغط اسم الملف أعلاه. الملف جاهز للتوقيع دون فك ضغط. إذا لم يبدأ التنزيل، افتح [صفحة التنزيل في GitHub Actions](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52765112368) واختر اسم الملف من **Artifacts**.
+اضغط اسم الملف أعلاه لتنزيله مباشرة دون تسجيل الدخول. إذا لم يبدأ التنزيل، افتح [صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.1-beta.1) في Safari أو على الكمبيوتر، ثم اختر **Studio-Orbit-2.1-iPhone.ipa** من قسم **Assets**.
 
 | المواصفة | التفاصيل |
 | --- | --- |
@@ -11,7 +11,6 @@
 | التوافق | iPhone · iOS 26 أو أحدث · arm64 |
 | الحجم | 242,355,947 بايت · نحو 231 MiB |
 | التوقيع | غير موقّع · [خطوات التثبيت بالعربية](../docs/install-ar.md) |
-| انتهاء رابط الملف | 30 مارس 2027 الساعة 13:59 بالتوقيت العالمي |
 
 ### التحقق قبل التوقيع
 

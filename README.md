@@ -2,11 +2,11 @@
   <img src="IPA/Orbit.png" width="86" height="86" alt="Studio Orbit">
   <h1>Studio Orbit 2.1</h1>
   <p>Blender 5.2.0 · iPhone · iOS 26+</p>
-  <h2><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52765112368/artifacts/18247830130">⬇ تحميل تطبيق الآيفون IPA</a></h2>
+  <h2><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/Studio-Orbit-2.1-iPhone.ipa">⬇ تحميل تطبيق الآيفون IPA</a></h2>
   <p><a href="IPA/">مركز التحميل</a>　·　<a href="docs/install-ar.md">التثبيت والتشغيل</a>　·　<a href="IPA/SHA256SUMS.txt">بصمة الملف</a></p>
 </div>
 
-**سجّل الدخول إلى GitHub قبل التنزيل.** ستحصل على ملف `Studio-Orbit-2.1-iPhone.ipa` مباشرة بحجم **231 MiB** تقريبًا. يتطلب توقيعًا شخصيًا. ينتهي رابط هذه النسخة في **30 مارس 2027**.
+**التنزيل متاح دون حساب GitHub.** حجم الملف نحو 231 MiB ويتطلب توقيعًا شخصيًا. إذا لم يبدأ التنزيل، افتح [صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.1-beta.1) في Safari أو على الكمبيوتر، ثم اختر **Studio-Orbit-2.1-iPhone.ipa** من قسم **Assets**.
 
 ## أول مشروع على الآيفون
 
