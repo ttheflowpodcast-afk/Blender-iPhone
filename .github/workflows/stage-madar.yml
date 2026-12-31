@@ -1,0 +1,50 @@
+name: Validate and attach Madar 2.0 to the requested prerelease
+on:
+  push:
+    branches: [delivery/madar-2-0-ipa]
+    paths: ['.github/workflows/stage-madar.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  deliver:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '78b8b680f6e692ab983f93d3b8bf521e8cf22d91a9ac216452c7b6d656e61994'
+          persist-credentials: false
+      - name: Match the build run to its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/52912817614 |
+            jq -e '.head_sha=="78b8b680f6e692ab983f93d3b8bf521e8cf22d91a9ac216452c7b6d656e61994" and .conclusion=="success" and .event=="push" and .head_branch=="madar/iphone-52"'
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52912817614
+          name: Madar-2.0-iPhone
+          path: verified
+      - name: Recheck binaries, dependency paths, runtime, assets and checksum
+        run: |
+          set -euo pipefail
+          python3 Madar/Kit/package.py --verify verified/Madar-2.0-iPhone.ipa
+          cd verified
+          echo '44041ef536b869e857be43fa062c80feaad7add2092d31347fbc9401db12dcda  Madar-2.0-iPhone.ipa' | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+          cp ../Madar/Resources/Kora.blend Madar-Kora.blend
+          sha256sum Madar-Kora.blend >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach to this matching draft only
+        working-directory: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/504981279" | jq -e '.draft and .prerelease and .tag_name=="madar-2.0-beta.1" and .target_commitish=="78b8b680f6e692ab983f93d3b8bf521e8cf22d91a9ac216452c7b6d656e61994"'
+          gh release upload madar-2.0-beta.1 Madar-2.0-iPhone.ipa SHA256SUMS.txt Madar-Kora.blend
