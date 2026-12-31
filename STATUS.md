@@ -1,3 +1,11 @@
+## Madar 2.0.1 · local source 201
+
+[Arabic walkthrough](docs/Madar-201-ar.md) · [Build, evidence and open checks](docs/Madar-201-verification.md)
+
+Optional local inference is now in scope. The app has no startup download or bundled weights. The existing 200 IPA below predates these changes. No 201 iOS build, signing, physical iPhone or LiveContainer test has been completed.
+
+---
+
 # Madar 2.0 Beta 1 · 2.0.0 (200)
 
 [IPA and checksums](IPA/README.md) · [Rebuild](docs/madar-build.md) · [Coverage](docs/COMPATIBILITY.md)

@@ -1,3 +1,11 @@
+## Madar 2.0.1 · local source 201
+
+[Arabic walkthrough](Madar-201-ar.md) · [Build, evidence and open checks](Madar-201-verification.md)
+
+Optional local inference is now in scope. The app has no startup download or bundled weights. The existing 200 IPA below predates these changes. No 201 iOS build, signing, physical iPhone or LiveContainer test has been completed.
+
+---
+
 # Reproducing the Madar 2.0 beta IPA
 
 The shipping beta uses the pinned community Blender 5.2.0 iOS executable and an iPhoneOS framework compiled from the Madar Swift and C++ sources. This is separate from the full source port. The public GitHub Apple Silicon job for that route could not acquire a runner and was cancelled after 15 minutes. The beta runs on the standard Intel Mac runner targeting arm64 iPhoneOS.

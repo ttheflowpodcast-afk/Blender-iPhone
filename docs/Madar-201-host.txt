@@ -1,0 +1,104 @@
+Madar local source 201 | Linux x86_64 | Swift 6.1.2 | Blender 5.2.0 fbe6228777e7
+Selected test output. Paths are omitted. No device or LiveContainer results.
+
+Madar/Tools/check.sh
+ROOT_ALIAS_AND_ID_PASS
+UNITS_PASS
+test_archive_failures (__main__.Storage.test_archive_failures) ... ok
+test_cancel_and_pressure (__main__.Storage.test_cancel_and_pressure) ... ok
+test_ten_cycles (__main__.Storage.test_ten_cycles) ... ok
+test_wrong_platform (__main__.Storage.test_wrong_platform) ... ok
+Ran 4 tests in 0.008s
+OK
+test_corrupt (test_projects.ImportTests.test_corrupt) ... ok
+test_export (test_projects.ImportTests.test_export) ... ok
+test_interrupted (test_projects.ImportTests.test_interrupted) ... ok
+test_limits (test_projects.ImportTests.test_limits) ... ok
+test_link_and_code (test_projects.ImportTests.test_link_and_code) ... ok
+test_names (test_projects.ImportTests.test_names) ... ok
+test_target_and_ui_tests (test_scheme.SchemeTests.test_target_and_ui_tests) ... ok
+Ran 7 tests in 0.037s
+OK
+MOTION_PASS
+HOST_MEDIA_PASS {'width': 320, 'height': 180, 'r_frame_rate': '24/1', 'duration': '0.125000', 'nb_frames': '3'}
+
+Madar/Kit/test.sh
+
+390x844
+SWIFT_CPP_BLENDER_PASS
+SWIFT_ROUND_TRIP_PASS
+MATERIAL_UNDO_PASS
+CAMERA_GATE_PASS
+CHECKPOINT_PASS
+EDIT_MOTION_RENDER_PASS
+RECOVERY_CONFLICT_PASS
+REOPEN_10_VIEWPORT_20_PASS
+IMPORT_KORA_PASS
+PACKED_DEPTH_UNDO_REOPEN_PASS
+PROPOSAL_PREVIEW_UNDO_PASS
+GUEST_ROOT_PASS
+EVENT_LOOP_PASS
+COLD_REOPEN_PASS
+
+844x390
+SWIFT_CPP_BLENDER_PASS
+SWIFT_ROUND_TRIP_PASS
+MATERIAL_UNDO_PASS
+CAMERA_GATE_PASS
+CHECKPOINT_PASS
+EDIT_MOTION_RENDER_PASS
+RECOVERY_CONFLICT_PASS
+REOPEN_10_VIEWPORT_20_PASS
+IMPORT_KORA_PASS
+PACKED_DEPTH_UNDO_REOPEN_PASS
+PROPOSAL_PREVIEW_UNDO_PASS
+GUEST_ROOT_PASS
+EVENT_LOOP_PASS
+COLD_REOPEN_PASS
+
+Madar/Tests/render_matrix.py and Madar/Tools/hd.sh
+REGISTERED {'CYCLES': 'Cycles', 'BLENDER_EEVEE': 'EEVEE', 'BLENDER_WORKBENCH': 'Workbench'} METAL notBuilt
+OFFSCREEN_PASS CYCLES (320, 180) 0.545
+OFFSCREEN_PASS BLENDER_EEVEE (320, 180) 0.471
+OFFSCREEN_PASS BLENDER_WORKBENCH (320, 180) 0.369
+NO_SILENT_FALLBACK_PASS
+HD_FRAMES_PASS 1920 1080
+HD_VIDEO_PASS {'codec_name': 'h264', 'width': 1920, 'height': 1080, 'r_frame_rate': '24/1', 'duration': '0.125000', 'nb_frames': '3'}
+HD_VIDEO_PASS {'codec_name': 'hevc', 'width': 1920, 'height': 1080, 'r_frame_rate': '24/1', 'duration': '0.125000', 'nb_frames': '3'}
+HD_FRAMES_PASS 1080 1920
+HD_VIDEO_PASS {'codec_name': 'h264', 'width': 1080, 'height': 1920, 'r_frame_rate': '24/1', 'duration': '0.125000', 'nb_frames': '3'}
+HD_VIDEO_PASS {'codec_name': 'hevc', 'width': 1080, 'height': 1920, 'r_frame_rate': '24/1', 'duration': '0.125000', 'nb_frames': '3'}
+
+Model transfer and independent offline CPU graph checks
+SWIFT_TRANSFER_PASS DepthAnythingV2SmallF16 45828566
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS DepthAnythingV2SmallF16
+SWIFT_TRANSFER_PASS FastViTT8F16 7467627
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS FastViTT8F16
+SWIFT_TRANSFER_PASS DeepLabV3FP16 4342971
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS DeepLabV3FP16
+PIN_PASS DepthAnythingV2SmallF16 2.0 45828566 8e875979ec82fa46f292468a7567a520b2aa07c41008c32141f3396da05a4067
+PIN_PASS FastViTT8F16 1.0 7467627 156df7e15dd384af30727f1eee4982602924b7e8ae37a65cefa1cfb325261508
+PIN_PASS DeepLabV3FP16 1.3 4342971 6c2c8cbe1c2d765f231408458b8c273976039ae04a05b112d748fc21cb3bfe95
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS DepthAnythingV2SmallF16
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS FastViTT8F16
+PINNED_OFFLINE_COPY_REJECT_BAD_UPDATE_ROLLBACK_PASS DeepLabV3FP16
+DEPTH_MIL_CPU_PASS 2459 (392, 518) (353, 392) 0.006211578845977783 0.808395266532898 0.2971535325050354
+FASTVIT_CPU_PASS spotlight, spot 0.2885672450065613
+DEEPLAB_CPU_PASS [0, 1, 7]
+Repeated depth PNG bytes identical
+
+Madar/Tests/viewport.py and Madar/Tests/packed_scene.py
+200 REGIONS {"HEADER": [1, 1], "TOOL_HEADER": [390, 27], "ASSET_SHELF": [1, 1], "ASSET_SHELF_HEADER": [1, 1], "TOOLS": [1, 1], "UI": [1, 1], "HUD": [1, 1], "WINDOW": [390, 844]}
+201 REGIONS {"HEADER": [1, 1], "TOOL_HEADER": [1, 1], "ASSET_SHELF": [1, 1], "ASSET_SHELF_HEADER": [1, 1], "TOOLS": [1, 1], "UI": [1, 1], "HUD": [1, 1], "WINDOW": [390, 844]}
+RGB comparison 6811 differing pixels, all above row 27
+STANDALONE_KORA_COLD_PASS Kora (353, 392) Non-Color PNG16 128326
+
+SHA-256 of evidence files
+e21443c9ff524cb5c9747bf875e128d5c846e8708f8b469560d5aefc918d81e0  host-200.png
+c46207a7c3d7ed390761aa5355dc83613aed8d57f17b1005a98b394c7fbd2668  host-201.png
+5f3023b9080aba67407609f6daf9437f297c2d185f9c6374257bba3f98df6d3c  Madar-201-Kora.blend
+9671ea149eaeedb23f8791a02a394352af9a12776468a3b648b07a71bdbe7f62  kora-depth.png
+
+Apple toolchain check
+Xcode 26+ and Apple SDK required for check
+Exit code 69

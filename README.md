@@ -1,3 +1,11 @@
+## مَدار 2.0.1 · مصدر محلي للبناء 201
+
+[تجربة الإصلاحات والذكاء المحلي](docs/Madar-201-ar.md) · [بناء 201 والتحقق](docs/Madar-201-verification.md)
+
+التنزيل القديم أدناه يخص البناء 200. لم يُنشر تحديث 201 ولم يُبنَ ملف IPA له.
+
+---
+
 <div align="center">
   <img src="Madar/Resources/Madar.png" width="88" height="88" alt="Madar">
   <h1>مَدار · Madar 2.0</h1>
