@@ -1,64 +1,28 @@
-# Madar · مَدار
+<div align="center">
+  <img src="Madar/Resources/Madar.png" width="88" height="88" alt="Madar">
+  <h1>مَدار · Madar 2.0</h1>
+  <p>محرّر مشاهد للآيفون · iOS 26+ · Blender 5.2.0</p>
+  <h2><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-2.0-beta.1/Madar-2.0-iPhone.ipa">تحميل Madar للآيفون ‎.ipa‎</a></h2>
+  <p><a href="IPA/">مركز التحميل</a>　·　<a href="docs/install-ar.md">التوقيع والتثبيت</a>　·　<a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-2.0-beta.1">صفحة الإصدار</a></p>
+</div>
 
-محرّر مشاهد محلي للآيفون مبني على مصدر Blender 5.2.0 المجتمعي. يشغّل المحرّك نفسه أوامر المشهد والملفات والرندر. واجهة الهاتف الجديدة مكتوبة بـ SwiftUI وUIKit. يقتصر التنقّل الرئيس على الرئيسية والمكتبة والأصول.
+**نسخة تجريبية غير موقّعة** بحجم 161.3 MiB. تحتاج إلى توقيع شخصي قبل التثبيت. لم يُختبر التشغيل على آيفون فعلي بعد. خذ نسخة احتياطية من مشروعاتك. معرّف التطبيق الجديد `org.madar.editor` مستقل عن النسخ السابقة.
 
-**الحالة الحالية** اختُبر مسار Swift وC++ وBlender والملفات والرندر على Linux. لم يكتمل بناء Apple ولم يصدر IPA لهذه النسخة. لا تستخدم ملفات التطبيق القديمة لتجربة هذا الهدف. يدعم المشروع iPhone فقط ويستهدف iOS 26.0 وفق إعدادات المنفذ المثبّت.
+## جرّب أول مشهد
 
-[آخر حالة](STATUS.md) · [نقل المحرّك](docs/PORTING.md) · [التغطية](docs/COMPATIBILITY.md) · [نتائج الاختبار](docs/QA.md)
+1. افتح «الأصول» واختر قالب Kora، أو افتح ملف ‎.blend‎ من «الملفات». ضع المشروع مع خاماته داخل ZIP واحد للاحتفاظ بالمسارات النسبية.
+2. حدّد المجسّم ثم اختر المحور واسحب المقبض أو شريط الدقة. اضغط الرقم واكتب مثلًا **١٠٠ سم**. ستجد التراجع والإعادة في الأعلى.
+3. اختر الكاميرا لتغيير العدسة ونسبة اللقطة بين 9:16 و16:9. يمكن تسجيل حركة الهاتف أو استخدام التحكّم اليدوي. راجع المفاتيح في الخط الزمني.
+4. احفظ نسخة من قائمة اسم المشروع، ثم جرّب معاينة إطار قبل تصدير PNG أو MP4 صامت.
 
-## تجربة المشهد اليوم
+<p align="center"><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-2.0-beta.1/Madar-Kora.blend"><img src="Madar/Resources/Kora.png" width="340" alt="رندر مشهد Kora بواسطة Cycles"></a></p>
 
-افتح [Kora.blend](Madar/Resources/Kora.blend) في Blender 5.2.0 على الكمبيوتر مع تعطيل التشغيل التلقائي للسكربتات. اضغط F12 لرندر المشهد. استُخدمت 72 عيّنة للغلاف و8 عينات لملف التمرين. المجسّمات والخامات والإضاءة والكاميرا قابلة للتعديل.
+<p align="center"><a href="https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-2.0-beta.1/Madar-Kora.blend">تحميل مشهد Kora القابل للتحرير</a> · الصورة رندر من المشهد</p>
 
-![Kora · Cycles](Madar/Resources/Kora.png)
+## ما اختُبر
 
-## العمل على Mac
+جمّع [GitHub Actions](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614) واجهة SwiftUI وجسر C++ باستخدام Xcode لحزمة iPhoneOS. يستخدم هذا الإصدار الملف التنفيذي المجتمعي لمحرك Blender 5.2.0 مع تعديل الربط وإزالة مكتبات إزالة التشويش. اختُبرت ملفات المشهد والحركة بعينات مصطنعة والرندر على Linux. يظل تشغيل Metal واللمس والحساسات وترميز الفيديو على الهاتف بانتظار التحقق.
 
-تحتاج إلى Mac بمعالج Apple Silicon وXcode 26 أو أحدث مع حزم iOS وSimulator، بالإضافة إلى CMake ومترجمات Xcode وPython 3.11+ وGit LFS وrsync وxz. فعّل Xcode الكامل. ابدأ من جذر المشروع. لا تضع بيانات توقيع في الملفات.
+[بناء المشروع](docs/madar-build.md) · [الاختبارات](docs/QA.md) · [التوافق والحدود](docs/COMPATIBILITY.md) · [المصدر المقابل للمحرّك](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-5.2-panel.1/Blender-source.tar.xz) · [الإصدارات السابقة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases)
 
-```bash
-bash Madar/Tools/units.sh
-bash Madar/Tools/apple.sh check
-bash Madar/Tools/apple.sh simulator-check
-bash Madar/Tools/fetch.sh
-bash Madar/Tools/apple.sh generate
-bash Madar/Tools/apple.sh tools
-bash Madar/Tools/apple.sh device
-```
-
-يفحص الأمران check وsimulator-check أنواع Swift بواسطة SDK المناسب. يجلب fetch المصدر والتبعيات المقفلة. ينشئ generate مشروع البناء ويفحص الوجهات المتاحة. ابحث عن مخطط Madar في build/madar-iphoneos-arm64/Blender.xcodeproj. يُبنى المحرّك ضمن هدف التطبيق، وتعمل مولّدات الشيفرة على Mac. يضع أمر device الحزمة غير الموقّعة داخل dist فقط عند نجاح البناء والتدقيق. لا يثبّت الأمر التطبيق على الهاتف. يتطلب التثبيت الفعلي توقيعًا معتمدًا وخطوة منفصلة لم تُنفّذ.
-
-### تجربة المحاكي
-
-يلزم توفير التبعيات المبنية لـ arm64-iphonesimulator في مجلد مستقل بنفس هيكل تبعيات الجهاز. لا يشمل قفل المصدر مكتبات جاهزة للمحاكي. اختر معرّف محاكي iPhone 16e تجريبيًا وشغّله وحده. يغيّر الاختبار سمة هذا المحاكي ويحتفظ بالصور داخل ملفات xcresult.
-
-```bash
-xcrun simctl list devices available
-export MADAR_SIM_LIBS="/absolute/path/to/ios-simulator_arm64"
-export MADAR_SIM_ID="YOUR_BOOTED_SIMULATOR_UDID"
-bash Madar/Tools/apple.sh simulator
-bash Madar/Tools/apple.sh simulator-test
-```
-
-## اختبار المضيف
-
-يعمل اختبار المحرّك التفاعلي على Linux x86_64 مع Blender 5.2.0 وSwift وClang وC++17 ورؤوس Python وXvfb وxauth وMesa وFFmpeg بدعم H.264 وHEVC وshasum. يحتاج مجلد البناء إلى صلاحية التنفيذ. يجهّز كل اختبار مجلدًا مؤقتًا خاصًا به.
-
-```bash
-export BLENDER="/absolute/path/to/blender-5.2.0-linux-x64/blender"
-bash Madar/Tools/check.sh
-bash Madar/Tools/hd.sh
-bash Madar/Tools/bench.sh
-```
-
-يحتوي build/madar-last على مسار آخر تجربة. لإعادة فحص نسخة محفوظة بشكل مستقل على Mac أو Linux، ضع ملف الخامة لون.png بجوار النسخة ثم شغّل الأمر الآتي مع تعيين BLENDER إلى الملف التنفيذي المحلي.
-
-```bash
-"$BLENDER" -b --disable-autoexec --python-exit-code 1 "/absolute/path/to/RoundTrip.blend" -P Madar/Tests/reopen.py
-```
-
-### استخدام المحرّر بعد نجاح بناء iOS
-
-افتح مشروعًا من «الملفات» أو أنشئ نسخة من قالب Kora. استخدم ZIP يجمع ملف المشروع والأصول بمساراتها النسبية. تُحفظ التعديلات داخل مكتبة التطبيق. اختر المجسّم ثم المحور واسحب المقبض أو شريط الدقة. اضغط الرقم لإدخال قيمة مثل ١٠٠ سم. من قائمة اسم المشروع احفظ نسخة باسم آخر. افتح الكاميرا لاختيار اتجاه اللقطة والعدسة، ثم راجع المفاتيح في الخط الزمني. يتيح التصدير معاينة الإطار ثم إخراج صورة أو تسلسل فيديو صامت. لا تزال هذه الخطوات بانتظار التحقق على iOS.
-
-المشروع مستقل عن Blender Foundation. تتطلب أي عملية توزيع مراجعة تراخيص المحرك والمكتبات والعلامات وإتاحة المصدر المقابل والتحقق من شروط Apple. هذه حزمة تطوير محلية.
+Unofficial project independent of Blender Foundation. See the [notices](Madar/Kit/NOTICE.md), [GPLv2](COPYING) and [GPLv3](docs/GPL-3.0.txt).

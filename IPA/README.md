@@ -1,25 +1,18 @@
-# تحميل Studio Orbit للآيفون
+# تنزيل مَدار للآيفون
 
-## [⬇ Studio-Orbit-2.1-iPhone.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/studio-orbit-2.1-beta.1/Studio-Orbit-2.1-iPhone.ipa)
+## [تحميل Madar-2.0-iPhone.ipa](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-2.0-beta.1/Madar-2.0-iPhone.ipa)
 
-اضغط اسم الملف أعلاه لتنزيله مباشرة دون تسجيل الدخول. إذا لم يبدأ التنزيل، افتح [صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/studio-orbit-2.1-beta.1) في Safari أو على الكمبيوتر، ثم اختر **Studio-Orbit-2.1-iPhone.ipa** من قسم **Assets**.
+إذا لم يبدأ التنزيل، افتح [صفحة الإصدار](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-2.0-beta.1) في Safari ثم اختر **Madar-2.0-iPhone.ipa** من قسم Assets. ملفا Source code مخصّصان للمطوّرين.
 
-| المواصفة | التفاصيل |
-| --- | --- |
-| النسخة | Studio Orbit 2.1 التجريبية · 5.2.2 (522) |
-| المحرك | Blender 5.2.0 المجتمعي للآيفون |
-| التوافق | iPhone · iOS 26 أو أحدث · arm64 |
-| الحجم | 242,355,947 بايت · نحو 231 MiB |
-| التوقيع | غير موقّع · [خطوات التثبيت بالعربية](../docs/install-ar.md) |
+| الخاصية | القيمة |
+|---|---|
+| الإصدار | Madar 2.0 Beta 1 · 2.0.0 (200) |
+| الجهاز | iPhone · arm64 · iOS 26 أو أحدث |
+| الحجم | 169,164,335 بايت · 161.3 MiB |
+| المحرّك | Blender 5.2.0 المجتمعي للآيفون |
+| التوقيع | غير موقّع، ويتطلب توقيع التطبيق ومكتباته |
+| التحقّق | [SHA-256](SHA256SUMS.txt) · [سجلّ البناء](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614) |
 
-### التحقق قبل التوقيع
+[طريقة التثبيت والتشغيل](../docs/install-ar.md) · [مشهد Kora](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/download/madar-2.0-beta.1/Madar-Kora.blend) · [الرئيسية](../README.md)
 
-هذه [بصمة SHA-256](SHA256SUMS.txt) لملف IPA الذي أنشأه [بناء Xcode 26.4.1](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52764047552). قد تختلف بصمات الحزم الأخرى حتى عند تشابه أسمائها.
-
-```text
-0fed5407bad5c17f11ac32e8cb16c436a32eaa8bb9baf4f87c0567332f72ce31
-```
-
-لم نختبر التثبيت أو التشغيل على جهاز فعلي بعد. احتفظ بنسخة من مشاريعك خارج التطبيق قبل التحديث.
-
-[الصفحة الرئيسية](../README.md) · [نتائج الاختبارات](../docs/status.md) · [الإصدارات السابقة](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases)
+لم تُختبر النسخة التجريبية على آيفون فعلي. احتفظ بمشاريعك خارج التطبيق أولًا.

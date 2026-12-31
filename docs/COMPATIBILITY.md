@@ -1,6 +1,6 @@
 # Madar compatibility
 
-The intended device is iPhone 16e with iOS 26.0 or newer. The entire iOS target awaits Apple SDK compilation, simulator and device validation. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
+The intended device is iPhone 16e with iOS 26.0 or newer. The [arm64 IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614) passed packaging checks with the prebuilt community engine. Simulator and device validation remain pending. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
 
 | Area and phone surface | Engine or system path | Evidence | Open work |
 |---|---|---|---|

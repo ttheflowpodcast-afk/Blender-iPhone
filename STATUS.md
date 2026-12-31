@@ -1,11 +1,11 @@
-# Madar · local development status
+# Madar 2.0 Beta 1 · 2.0.0 (200)
 
-**2026-12-30 · Linux x86_64**. Community 5.2.0 iOS source 2bc556e58e82eb3a801895f2cb1881c0267e5cd5. Host tests use Blender 5.2.0 LTS fbe6228777e7. The eight references were reviewed and kept out of the target.
+[IPA and checksums](IPA/README.md) · [Rebuild](docs/madar-build.md) · [Coverage](docs/COMPATIBILITY.md)
 
-**Working host path** Swift command → C++ queue → Blender event timer → pick, transform, undo, redo, camera and frame → RoundTrip.blend → independent reopen. Further tests cover mesh edits, shader links, synthetic takes, archive handling, conflict recovery and Cycles. See [QA](docs/QA.md) and [coverage](docs/COMPATIBILITY.md).
+## GitHub verification · 2026-12-31
 
-**Latest checks** bash Madar/Tools/check.sh passed the Linux integration suite. bash Madar/Tools/hd.sh verified three frames in each orientation and both test codecs. bash Madar/Tools/bench.sh passed ten alternating opens.
+The [Madar iPhone workflow](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614) built the arm64 iPhoneOS framework with Xcode and assembled the unsigned app using the pinned community engine. The host build of the same exchange ran inside desktop Blender at two virtual screen sizes. Both cold reopen checks, material undo, synthetic camera keys and checkpoint validation passed. FFmpeg decoded the test H.264 and HEVC MP4s at 1920×1080 and 1080×1920. The earlier [source-build attempt](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52831521648) completed Apple SDK checks and Linux integration. No Apple Silicon runner acquired the full engine build job. The earlier local observations below describe that stage of development.
 
-**Blocker** bash Madar/Tools/apple.sh device returned 69 because xcodebuild and Apple SDKs are unavailable. SwiftUI, the Xcode generator, simulator, device, Metal, sensors and AVFoundation remain unverified. No new IPA, signing or publication.
+Physical installation, UIKit mounting, Metal output, touch gestures, haptics, motion permissions, on-device video encoding and 16e performance remain unverified. No simulator or device screenshots are available.
 
-**Next** On Apple Silicon with Xcode 26+, run bash Madar/Tools/apple.sh check and simulator-check, then generate and tools. Supply independent simulator libraries before simulator-test. Complete device tests from [QA](docs/QA.md). Keep previous experiments outside the active target.
+Next acceptance on a signed iPhone 16e should cover first launch, file import, live camera, undo, save and cold reopen. Keep the full engine source build separate until the Apple Silicon pipeline succeeds.

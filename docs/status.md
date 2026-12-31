@@ -1,6 +1,8 @@
-# Madar 2.0 · GitHub Actions qualification
+# Madar 2.0 · GitHub verification · 2026-12-31
 
-The active target is Madar. Check the [device, SDK and engine jobs](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/workflows/madar.yml) for the current revision. [Linux results](QA.md) do not establish iPhone compatibility. No iPhone launch or physical device test has been performed yet.
+The [Madar iPhone workflow](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614) built the arm64 iPhoneOS framework with Xcode and assembled the unsigned app using the pinned community engine. The host build of the same exchange ran inside desktop Blender at two virtual screen sizes. Both cold reopen checks, material undo, synthetic camera keys and checkpoint validation passed. FFmpeg decoded the test H.264 and HEVC MP4s at 1920×1080 and 1080×1920. The earlier [source-build attempt](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52831521648) completed Apple SDK checks and Linux integration. No Apple Silicon runner acquired the full engine build job. The earlier local observations below describe that stage of development.
+
+Physical installation, UIKit mounting, Metal output, touch gestures, haptics, motion permissions, on-device video encoding and 16e performance remain unverified. No simulator or device screenshots are available.
 
 ---
 

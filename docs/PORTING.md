@@ -1,5 +1,7 @@
 # Madar port notes
 
+[The shipping beta uses MadarKit and the prebuilt iOS engine](madar-build.md). This document covers the separate full source port, which remains experimental.
+
 ## Source review on 2026-12-30
 
 The [Blender source](https://projects.blender.org/blender/blender) tag query returned 5.3.1 at 6dba84d904e6d8ed72ba6c96396bd0417bf821b5. The inspected upstream iOS tree a1de44dd54af75a4c8c4a29a5fed2a1334a87446 identifies as 5.1.2. Requests for the public download and tablet article were blocked here. No conclusion about release support follows from those pages.
@@ -19,7 +21,7 @@ The active target uses the [community iOS source archive](https://github.com/Rei
 
 ## Rebuild
 
-The commands in [README](../README.md) run from the project root. The fetch script uses a dedicated vendor/madar-source52 checkout, verifies the source archive and the two lib refs, and excludes unrelated optional LFS objects. It does not download a prebuilt app. Use a clean checkout when changing pins. The iOS minimum of 26.0 is the deployment floor in this source's platform_apple_xcode.cmake. Both platforms target arm64 with different SDKs, platform numbers, source copies and output directories.
+The commands in [the build guide](madar-build.md) run from the project root. The fetch script uses a dedicated vendor/madar-source52 checkout, verifies the source archive and the two lib refs, and excludes unrelated optional LFS objects. It does not download a prebuilt app. Use a clean checkout when changing pins. The iOS minimum of 26.0 is the deployment floor in this source's platform_apple_xcode.cmake. Both platforms target arm64 with different SDKs, platform numbers, source copies and output directories.
 
 1. patch.py checks exact source anchors and copies a small explicit list of project inputs. It changes GHOST_WindowIOS.mm for UI attachment, bpy_interface.cc for built-in module registration and source/creator/CMakeLists.txt for the native UI. It updates Info.plist and the icon. Reruns on an already patched tree fail. Keep the previously generated tree in a separate backup if the patch changes.
 2. apple_platform.py checks the static Python archive and six linked dependencies against Apple platform 2 or 7. This is a partial preflight. Check all linked libraries and resources on a clean installation. To prepare simulator dependencies use the pinned build_files/build_environment source recipes and matching arm64 iOS Simulator SDK for each library, including statically linked CPython extensions. A working automated cross-build of that set remains an open task.
