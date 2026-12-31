@@ -2,7 +2,7 @@ name: Madar · native iPhone IPA
 on:
   workflow_dispatch:
   push:
-    branches: [madar/iphone-52]
+    branches: [madar/iphone-52, madar/build-201]
     paths: ['Madar/Kit/**', 'Madar/App/**', 'Madar/Engine/**', 'Madar/Resources/**', '.github/workflows/madar-kit.yml']
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
           export DEVELOPER_DIR="$app/Contents/Developer"
           xcodebuild -version
           bash Madar/Kit/build.sh
+          xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 -target x86_64-apple-ios26.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -import-objc-header native/Studio.h Madar/App/*.swift Madar/Kit/Mount.swift
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -31,13 +32,13 @@ jobs:
           set -euo pipefail
           source=$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')
           curl --retry 3 -fsSL "$source" -o "$RUNNER_TEMP/engine.ipa"
-          python3 Madar/Kit/package.py "$RUNNER_TEMP/engine.ipa" dist/Madar-2.0-iPhone.ipa
+          python3 Madar/Kit/package.py "$RUNNER_TEMP/engine.ipa" dist/Madar-2.0.1-201-iPhone.ipa
           cd dist
-          shasum -a 256 Madar-2.0-iPhone.ipa > SHA256SUMS.txt
+          shasum -a 256 Madar-2.0.1-201-iPhone.ipa > SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: Madar-2.0-iPhone
+          name: Madar-2.0.1-201-iPhone
           path: dist/
           retention-days: 7
           compression-level: 0
@@ -70,5 +71,7 @@ jobs:
           echo "BLENDER=$RUNNER_TEMP/blender-5.2.0-linux-x64/blender" >> "$GITHUB_ENV"
       - name: Test the exact packaged exchange and Swift callbacks against Blender
         run: |
+          bash Madar/Tools/units.sh
+          python3 -m unittest discover -s Madar/Tests -p 'test_*.py' -v
           bash Madar/Kit/test.sh
           bash Madar/Tools/hd.sh
