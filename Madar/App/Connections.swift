@@ -471,6 +471,7 @@ extension ProjectPath {
 }
 
 struct PairingView: View {
+  @EnvironmentObject var models: ModelCenter
   @EnvironmentObject var connections: ConnectionCenter
   @EnvironmentObject var session: SessionModel
   @State private var lan = false
@@ -480,6 +481,11 @@ struct PairingView: View {
   @State private var importing = false
   var body: some View {
     Form {
+      Section {
+        NavigationLink { MadarChatView(room:models.chat) } label: {
+          Label("ChatGPT",systemImage:"bubble.left.and.bubble.right")
+        }
+      }
       Section("Madar MCP") {
         LabeledContent("Server", value: tr(connections.online ? "Connected" : "Off"))
         if connections.online {
@@ -584,6 +590,10 @@ struct ConsentBanner: ViewModifier {
 struct PlanAssistant: View {
   @EnvironmentObject var center: ModelCenter
   @EnvironmentObject var session: SessionModel
+  init(suggested: [MadarToolRegistry.Step] = [], target: SceneTarget? = nil) {
+    _steps = State(initialValue:suggested)
+    _stamp = State(initialValue:target)
+  }
   @State private var useQwen = false
   @State private var text = ""
   @State private var steps = [MadarToolRegistry.Step]()

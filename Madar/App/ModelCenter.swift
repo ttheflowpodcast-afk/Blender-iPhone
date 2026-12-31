@@ -45,6 +45,8 @@ struct SceneTarget: Equatable {
   @Published var target: SceneTarget?
   @Published var outcome: LocalPrediction?
   @Published var showing = false
+  let chat = MadarChat()
+  @Published var chatOpen = false
   @Published var studio = false
   @Published var matches = [MatchResult]()
   private var task: URLSessionDownloadTask?

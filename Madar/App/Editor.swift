@@ -250,6 +250,7 @@ struct Editor: View {
       }.modifier(Floating()).accessibilityIdentifier("madar.back")
       if !collapsed {
         Menu {
+          ChatButton()
           IntelligenceButton()
           StudioButton()
           Button("Save", systemImage: "square.and.arrow.down") { model.save() }.keyboardShortcut(

@@ -37,6 +37,16 @@ struct StudioButton: View {
     }
   }
 }
+struct ChatButton: View {
+  @EnvironmentObject var center: ModelCenter
+  @EnvironmentObject var session: SessionModel
+  var body: some View {
+    Button("ChatGPT", systemImage: "bubble.left.and.bubble.right") {
+      center.start(session.state)
+      center.chatOpen = true
+    }
+  }
+}
 struct IntelligenceButton: View {
   @EnvironmentObject var center: ModelCenter
   @EnvironmentObject var session: SessionModel
@@ -58,6 +68,11 @@ struct IntelligenceView: View {
     NavigationStack {
       List {
         Section {
+          NavigationLink {
+            MadarChatView(room:center.chat)
+          } label: {
+            Label("ChatGPT",systemImage:"bubble.left.and.bubble.right")
+          }
           NavigationLink {
             PairingView()
           } label: {
@@ -158,6 +173,7 @@ struct IntelligenceView: View {
           Text("Images stay here. Download only on request. Apple chooses the actual processor.")
         }.disabled(center.locked)
       }.navigationTitle("Intelligence")
+        .navigationDestination(isPresented: $center.chatOpen) { MadarChatView(room:center.chat) }
         .navigationDestination(isPresented: $center.studio) { WorkflowStudio() }
         .onDisappear { if !center.showing { center.studio = false } }
         .searchable(text: $search, prompt: "Find models")

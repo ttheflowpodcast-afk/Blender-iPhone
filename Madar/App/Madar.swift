@@ -410,7 +410,7 @@ struct MadarRoot: View {
           .accessibilityIdentifier("madar.progress")
       }
     }
-    .sheet(isPresented: $models.showing, onDismiss: { models.studio = false }) {
+    .sheet(isPresented: $models.showing, onDismiss: { models.studio = false; models.chatOpen = false }) {
       IntelligenceView().environmentObject(models).environmentObject(session)
         .environmentObject(connections).modifier(ConsentBanner(manager: connections))
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
@@ -420,6 +420,8 @@ struct MadarRoot: View {
     .environmentObject(connections)
     .modifier(ConsentBanner(manager: connections, presented: !models.showing))
     .onChange(of: session.state?.rev) { _, _ in
+      models.chat.stop()
+      models.chat.clear()
       models.reset()
       connections.stop()
     }
