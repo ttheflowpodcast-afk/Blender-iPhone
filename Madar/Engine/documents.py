@@ -7,14 +7,36 @@ import bpy
 from . import projects
 
 
+_root = None
+
+def bind(path, marker):
+    """Foundation owns the guest container. Do not derive it from Python HOME."""
+    global _root
+    base = Path(path)
+    if not base.is_absolute() or base.name != 'Madar' or not isinstance(marker,str):
+        raise ValueError('storage')
+    from uuid import UUID
+    if str(UUID(marker)).upper()!=marker or (_root and _root!=base):
+        raise ValueError('storage')
+    check=base/('.mount-'+marker)
+    if check.is_symlink() or not check.is_file() or check.read_bytes()!=marker.encode():
+        raise ValueError('storage')
+    _root=base
+
 def root():
-    return Path.home() / "Documents" / "Madar"
+    if _root is None:
+        import sys
+        if sys.platform=='ios':
+            raise ValueError('storage')
+        return Path.home() / "Documents" / "Madar"
+    return _root
 
 
 def inside(folder, name):
     base = root() / folder
     path = base / projects.validate_name(name)
-    if not path.resolve(strict=True).is_relative_to(base.resolve()):
+    if (base.is_symlink() or path.is_symlink() or
+            not path.resolve(strict=True).is_relative_to(base.resolve())):
         raise ValueError("outside")
     return path
 
@@ -30,8 +52,10 @@ def finished(result):
         raise ValueError("unavailable")
 
 
-def open_copy(name):
+def open_copy(name, size=None):
     path = inside("Projects", name)
+    if size is not None and path.stat().st_size != size:
+        raise ValueError('conflict')
     if path.suffix.lower() != ".blend" or projects.signature(path) != "candidate":
         raise ValueError("invalid")
     with path.open("rb") as stream:

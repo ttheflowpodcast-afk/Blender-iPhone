@@ -45,6 +45,8 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   @Published var panel = Panel.model
   @Published var error: String?
   @Published var importing = false
+  @Published var importProgress: Double?
+  private var copying: Task<Void, Error>?
   @Published var busy = false
   @Published var delayed = false
   @Published var choices = [String]()
@@ -64,8 +66,20 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   func start() {
     guard !booted else { return }
     booted = true
-    refresh()
-    send("inspect")
+    mount()
+  }
+  private func mount() {
+    Task {
+      let id = UUID().uuidString
+      let marker = base.appendingPathComponent(".mount-" + id)
+      do {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(id.utf8).write(to: marker, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: marker) }
+        _ = try await call("inspect", ["mount": base.path, "marker": id])
+        refresh()
+      } catch { delayed = true; report(Failure(error: "storage")) }
+    }
   }
 
   func refresh() {
@@ -83,9 +97,15 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
         ]),
         attrs.isRegularFile == true, attrs.isSymbolicLink != true
       else { continue }
-      let id = String(file.path.dropFirst(directory.path.count + 1))
+      guard let id = try? ProjectPath.identifier(file, under: directory),
+        (try? ProjectPath.validate(file)) != nil else { continue }
       found.append(
         Project(id: id, url: file, modified: attrs.contentModificationDate ?? .distantPast))
+    }
+    let defaults = UserDefaults.standard
+    if let old = defaults.string(forKey: "lastProject"),
+       let migrated = ProjectPath.match(old, ids: found.map(\.id)), migrated != old {
+      defaults.set(migrated, forKey: "lastProject")
     }
     projects = found.sorted { $0.modified > $1.modified }
   }
@@ -140,7 +160,7 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
     let key = (problem as? Failure)?.error ?? "failed"
     if key.lowercased() == "cancelled" { return }
     let text = tr("error." + key)
-    error = text == "error." + key ? tr("error.failed") + " · " + key : text
+    error = text == "error." + key ? tr("error.failed") : text
     feedback(.error)
   }
   func send(_ op: String, _ values: [String: Any] = [:]) {
@@ -168,9 +188,11 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
     guard state == nil else { return }
     if current != 0 { studio_cancel(current) }
     delayed = false
-    send("inspect")
+    mount()
   }
-  func cancelImport() { if current != 0 { studio_cancel(current) } }
+  func cancelImport() {
+    if let copying { copying.cancel() } else if current != 0 { studio_cancel(current) }
+  }
   func run(_ body: @escaping @MainActor () async throws -> Void) {
     guard !busy else { return }
     playing = false
@@ -183,10 +205,19 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   func load(_ name: String?) async throws {
     let loaded: Snapshot
     if let name {
-      loaded = try await call("open", ["name": name])
+      let url = directory.appendingPathComponent(name)
+      do {
+        guard try ProjectPath.identifier(url, under: directory) == name else {
+          throw Failure(error:"outside")
+        }
+        let size = try ProjectPath.validate(url)
+        loaded = try await call("open", ["name": name, "size":size])
+      } catch let failure as Failure { throw failure }
+      catch { throw Failure(error:"missingFile") }
     } else {
       loaded = try await call("new")
     }
+    refresh()
     panel = .model
     editing = true
     if !loaded.file.isEmpty { UserDefaults.standard.set(loaded.file, forKey: "lastProject") }
@@ -205,7 +236,7 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
         item.title + "-" + UUID().uuidString.prefix(6) + ".blend")
       try FileManager.default.copyItem(at: item.recovery, to: copy)
       self.refresh()
-      try await self.load(String(copy.path.dropFirst(self.directory.path.count + 1)))
+      try await self.load(ProjectPath.identifier(copy, under: self.directory))
     }
   }
   func save(exit: Bool = false, name: String? = nil) {
@@ -240,7 +271,12 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
       let target = inbox.appendingPathComponent(url.lastPathComponent)
       try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
       defer { try? FileManager.default.removeItem(at: inbox) }
-      try await Task.detached(priority: .userInitiated) {
+      guard ["zip","blend"].contains(url.pathExtension.lowercased()) else {
+        throw Failure(error:"unsupported")
+      }
+      self.importing = true
+      defer { self.importing = false; self.copying = nil; self.importProgress = nil }
+      let copy = Task.detached(priority: .userInitiated) {
         let granted = url.startAccessingSecurityScopedResource()
         defer { if granted { url.stopAccessingSecurityScopedResource() } }
         var coordinationError: NSError?
@@ -255,14 +291,38 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
             guard attrs.isRegularFile == true, attrs.isSymbolicLink != true,
               (attrs.fileSize ?? Int.max) <= 2_147_483_648
             else { throw Failure(error: "limit") }
-            try FileManager.default.copyItem(at: source, to: target)
+            try Task.checkCancellation()
+            guard let size = attrs.fileSize, size > 0,
+              FileManager.default.createFile(atPath:target.path,contents:nil) else {
+              throw Failure(error:"incomplete")
+            }
+            let input = try FileHandle(forReadingFrom:source)
+            defer { try? input.close() }
+            let output = try FileHandle(forWritingTo:target)
+            defer { try? output.close() }
+            var count = 0
+            while let bytes = try input.read(upToCount:1<<20), !bytes.isEmpty {
+              try Task.checkCancellation()
+              count += bytes.count
+              guard count <= size else { throw Failure(error:"limit") }
+              try output.write(contentsOf:bytes)
+              let progress = Double(count)/Double(size)
+              Task { @MainActor in if self.copying != nil { self.importProgress = progress } }
+            }
+            try output.synchronize()
+            guard count == size else { throw Failure(error:"incomplete") }
           } catch { problem = error }
         }
         if let e = coordinationError { throw e }
         if let e = problem { throw e }
-      }.value
-      self.importing = true
-      defer { self.importing = false }
+        try Task.checkCancellation()
+      }
+      self.copying = copy
+      do { try await copy.value } catch is CancellationError { return }
+      catch let failure as Failure { throw failure }
+      catch { throw Failure(error:"provider") }
+      self.copying = nil
+      self.importProgress = nil
       let ids =
         try await self.call(
           "import", ["name": inbox.lastPathComponent + "/" + target.lastPathComponent]
@@ -274,7 +334,6 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
           .appendingPathExtension("madar.png")
         try? FileManager.default.copyItem(at: cover, to: thumbnail)
       }
-      self.refresh()
       if ids.count == 1 { try await self.load(ids[0]) } else { self.choices = ids }
     }
   }
@@ -310,7 +369,7 @@ struct MadarRoot: View {
             Text("Engine not responding").multilineTextAlignment(.center)
             Button("Retry") { session.retryStartup() }.buttonStyle(.borderedProminent)
           } else {
-            ProgressView()
+            ProgressView(value: session.importProgress).frame(maxWidth:180)
             Text(session.state == nil ? tr("Starting engine") : tr("Working"))
           }
           if session.importing { Button("Cancel") { session.cancelImport() } }

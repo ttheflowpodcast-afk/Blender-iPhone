@@ -24,10 +24,21 @@ def select(ctx, obj):
 
 def fullscreen(ctx):
     space = ctx.space_data
-    for attr in ('show_region_toolbar','show_region_ui','show_region_header',
-                 'show_region_tool_header','show_region_hud','show_gizmo'):
-        if hasattr(space, attr):
-            setattr(space, attr, False)
+    # In 5.2 HEADER and TOOL_HEADER both update RGN_FLAG_HIDDEN. Reassigning an
+    # already hidden overlapping region can restart its animated visibility toggle.
+    # Change only visible regions, synchronously, before publishing a new scene.
+    motion = ctx.preferences.view.use_reduce_motion
+    try:
+        ctx.preferences.view.use_reduce_motion = True
+        for attr in ('show_region_tool_header','show_region_header','show_region_toolbar',
+                     'show_region_asset_shelf','show_region_ui','show_region_hud','show_gizmo'):
+            if getattr(space, attr, False):
+                setattr(space, attr, False)
+        if ctx.screen.show_fullscreen and any(r.type == 'TOOL_HEADER' and r.height>1
+                                              for r in ctx.area.regions):
+            space.show_region_header = False
+    finally:
+        ctx.preferences.view.use_reduce_motion = motion
     for attr in ('show_text','show_cursor','show_extras','show_relationship_lines'):
         setattr(space.overlay, attr, False)
     if not ctx.screen.show_fullscreen:
@@ -93,6 +104,8 @@ class Session:
     def apply(self, ctx, cmd):
         op = cmd['op']
         if op == 'inspect':
+            if 'mount' in cmd:
+                io.bind(cmd['mount'],cmd['marker'])
             return {}
         if cmd.get('rev') != self.epoch:
             raise ValueError('stale')
@@ -105,7 +118,7 @@ class Session:
             if self.dirty and not cmd.get("discard"):
                 raise ValueError("unsaved")
             if op == 'open':
-                self.path = io.open_copy(cmd['name'])
+                self.path = io.open_copy(cmd['name'],cmd.get('size'))
             else:
                 io.finished(bpy.ops.wm.read_homefile(use_factory_startup=True, load_ui=False))
                 self.path = None
@@ -114,6 +127,11 @@ class Session:
             self.epoch += 1
             self.initial = True
             self.dirty = op == 'new'
+            if self.dirty:
+                # Publish a real, recoverable scene before returning the card.
+                self.path = io.save_copy(None)
+                self.identity = io.identity(self.path)
+                self.dirty = False
             return {}
         if op == 'save':
             self.path = io.save_copy(self.path,cmd.get("name"),expected=self.identity)

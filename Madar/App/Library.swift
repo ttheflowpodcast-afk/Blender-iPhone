@@ -87,7 +87,7 @@ struct LibraryRoot: View {
   @State private var shareSelection = false
   private var kora: URL? { Bundle.main.url(forResource: "Kora", withExtension: "blend") }
   private var featured: Project? {
-    session.projects.first { $0.id == last } ?? session.projects.first
+    last.isEmpty ? session.projects.first : session.projects.first { $0.id == last }
   }
   private var filtered: [Project] {
     let list = session.projects.filter { project in
@@ -114,7 +114,7 @@ struct LibraryRoot: View {
     }.tint(.blue)
       .fileImporter(
         isPresented: $picker,
-        allowedContentTypes: [UTType(filenameExtension: "blend") ?? .data, .zip]
+        allowedContentTypes: [.data, .zip]
       ) { result in
         switch result {
         case .success(let url): session.accept(url)
@@ -148,6 +148,10 @@ struct LibraryRoot: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 24) {
+          if !last.isEmpty && featured == nil {
+            Text("Project missing").foregroundStyle(.secondary)
+            Button("Relink a copy", systemImage:"folder") { picker = true }
+          }
           if let item = featured {
             Button {
               session.open(item)
@@ -170,7 +174,7 @@ struct LibraryRoot: View {
             HStack(spacing: 12) { primary }
             VStack(spacing: 12) { primary }
           }
-          if session.projects.count > 1 {
+          if session.projects.count > (featured == nil ? 0 : 1) {
             Button {
               tab = 1
             } label: {

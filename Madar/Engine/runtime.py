@@ -1,7 +1,22 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from . import documents as io
-import traceback
+import errno
+
+def public_error(exc):
+    if isinstance(exc, FileNotFoundError): return 'missingFile'
+    if isinstance(exc, PermissionError): return 'permission'
+    if isinstance(exc, FileExistsError): return 'conflict'
+    if isinstance(exc, InterruptedError): return 'cancelled'
+    if isinstance(exc, OSError) and (exc.errno==errno.ENOSPC or str(exc) in ('space','Insufficient free space')):
+        return 'space'
+    if isinstance(exc, ValueError) and str(exc) in {
+        'busy','camera','cancelled','invalid','outside','newer','incomplete','conflict','gesture',
+        'range','select','storage','stale','unsaved','unavailable','render','metal','model','unsupported',
+        'mode','material','shape','invalidMap','noDevice','notBuilt','dataMap','limit','read'}:
+        return str(exc)
+    return 'failed'
+
 import bpy
 import _phone_studio as bridge
 from .session import Session, fullscreen
@@ -33,6 +48,11 @@ def tick():
             if not ctx.screen.show_fullscreen:
                 session.initial=True
                 return .1
+            if any(r.type in ('HEADER','TOOL_HEADER','TOOLS','UI','ASSET_SHELF')
+                   and r.height>1 and r.width>1 for r in area.regions):
+                fullscreen(ctx)
+                area.tag_redraw()
+                return .016
             if transfer is not None:
                 if not transfer.done():
                     return .04
@@ -64,10 +84,10 @@ def tick():
             bridge.complete(token,json.dumps(reply,ensure_ascii=False,allow_nan=False))
             pending=None
     except Exception as exc:
-        if not isinstance(exc, ValueError):
-            traceback.print_exc()
+        print("Madar", "transfer" if transfer else "command", type(exc).__name__,
+              getattr(exc, 'errno', None), public_error(exc), flush=True)
         if pending:
-            bridge.complete(pending[0],json.dumps(dict(error=str(exc)[:160],rev=session.epoch)))
+            bridge.complete(pending[0],json.dumps(dict(error=public_error(exc),rev=session.epoch)))
             pending=None
         return .05
     return .008
@@ -76,7 +96,8 @@ def tick():
 def register():
     bpy.context.preferences.view.show_splash=False
     bpy.context.preferences.filepaths.use_scripts_auto_execute=False
-    bpy.app.timers.register(tick,first_interval=.15,persistent=True)
+    if not bpy.app.timers.is_registered(tick):
+        bpy.app.timers.register(tick,first_interval=0.0,persistent=True)
 
 
 def unregister():

@@ -40,7 +40,17 @@ def run():
         yield .01
     assert value==1
     print('SWIFT_CPP_BLENDER_PASS',flush=True)
-    yield from call('inspect')
+    from uuid import uuid4
+    marker=str(uuid4()).upper()
+    guest=base/'Documents'/'Data'/'Application'/str(uuid4())/'Documents'/'Madar'
+    guest.parent.mkdir(parents=True)
+    root().rename(guest)
+    proof=guest/('.mount-'+marker)
+    proof.write_text(marker)
+    yield from call('inspect', mount=str(guest),marker=marker)
+    proof.unlink()
+    assert root()==guest
+    yield from call('open',name='absent/never.blend',error='missingFile')
     name='أرشيف تجريبي/Input.blend'
     loaded=yield from call('open',name=name)
     assert loaded['rev']==1
@@ -71,7 +81,15 @@ def run():
     kora=yield from call('import',name='Kora.blend')
     opened=yield from call('open',name=kora['projects'][0])
     assert len(opened['objects'])>=200
+    from regression import cycles
+    import shutil
+    second=root()/'Projects'/'مع مسافات'/'Input.BLEND'
+    second.parent.mkdir()
+    shutil.copy2(root()/'Projects'/name,second)
+    yield from cycles(call,'مع مسافات/Input.BLEND')
     print('IMPORT_KORA_PASS',flush=True)
+    guest.rename(base/'Documents'/'Madar')
+    print('GUEST_ROOT_PASS',flush=True)
     print('EVENT_LOOP_PASS',flush=True)
     os._exit(0)
 
