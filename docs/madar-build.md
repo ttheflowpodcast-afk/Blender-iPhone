@@ -1,24 +1,26 @@
-## Madar 2.0.1 · local source 201
+## Madar 2.0.1 · Beta 2 (201)
 
 [Arabic walkthrough](Madar-201-ar.md) · [Build, evidence and open checks](Madar-201-verification.md)
 
-Optional local inference is now in scope. The app has no startup download or bundled weights. The existing 200 IPA below predates these changes. No 201 iOS build, signing, physical iPhone or LiveContainer test has been completed.
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52956131813)
+
+Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
 
 ---
 
-# Reproducing the Madar 2.0 beta IPA
+# Reproducing the Madar 2.0.1 beta IPA
 
 The shipping beta uses the pinned community Blender 5.2.0 iOS executable and an iPhoneOS framework compiled from the Madar Swift and C++ sources. This is separate from the full source port. The public GitHub Apple Silicon job for that route could not acquire a runner and was cancelled after 15 minutes. The beta runs on the standard Intel Mac runner targeting arm64 iPhoneOS.
 
-From a clean checkout of the madar-2.0-beta.1 tag, select the same Xcode 26 installation as the [verified workflow](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52912817614), and use Python 3.12. Review the [notice](../Madar/Kit/NOTICE.md), [binary lock](../Madar/Kit/Engine.json) and [source lock](../Madar/Engine.lock.json).
+From a clean checkout of the madar-2.0.1-beta.2 tag, select the same Xcode 26 installation as the [verified workflow](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885), and use Python 3.12. Review the [notice](../Madar/Kit/NOTICE.md), [binary lock](../Madar/Kit/Engine.json) and [source lock](../Madar/Engine.lock.json).
 
 ```bash
 bash Madar/Kit/build.sh
 url=$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')
 curl --retry 3 -fsSL "$url" -o build/engine.ipa
-python3 Madar/Kit/package.py build/engine.ipa dist/Madar-2.0-iPhone.ipa
-python3 Madar/Kit/package.py --verify dist/Madar-2.0-iPhone.ipa
-shasum -a 256 dist/Madar-2.0-iPhone.ipa
+python3 Madar/Kit/package.py build/engine.ipa dist/Madar-2.0.1-201-iPhone.ipa
+python3 Madar/Kit/package.py --verify dist/Madar-2.0.1-201-iPhone.ipa
+shasum -a 256 dist/Madar-2.0.1-201-iPhone.ipa
 ```
 
 The input archive digest must match exactly. MadarKit connects to the existing GHOST MTKView and exposes the bounded native exchange to embedded CPython. stage.py selects the framework bridge and adds a mount check to the timer. The device executable's shared library load list is updated using Apple's install_name_tool. The image filter runtime and unused OSL libraries are left out of the app. DisabledFilter.c satisfies the imported filter ABI with no supported devices, no handles, and no filtering. The package audit checks application and framework identities, device Mach-O headers, dependency references, icon resources, localization, exact startup code and the bundled editable project. Rebuilds may differ in archive timestamps and compiler metadata.

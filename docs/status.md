@@ -1,8 +1,12 @@
-## Madar 2.0.1 · local source 201
+## Madar 2.0.1 · Beta 2 (201)
 
 [Arabic walkthrough](Madar-201-ar.md) · [Build, evidence and open checks](Madar-201-verification.md)
 
-Optional local inference is now in scope. The app has no startup download or bundled weights. The existing 200 IPA below predates these changes. No 201 iOS build, signing, physical iPhone or LiveContainer test has been completed.
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52956131813)
+
+Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
+
+The following entries record earlier builds.
 
 ---
 

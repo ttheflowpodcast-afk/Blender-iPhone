@@ -1,6 +1,12 @@
-# Madar 2.0.1 (201) · local verification
+# Madar 2.0.1 (201) · build and verification
 
-Build number 201 is the target for this source tree. No iOS binary was produced. The existing public IPA is 200. The community iPhone engine remains pinned in Madar/Kit/Engine.json. The app uses the existing C++ queue, embedded Python and GHOST MTKView. This is an opt-in local Core ML phase. Editing, file operations and raw rendering have no model dependency. No remote inference service, account, credential or startup download is used.
+[Xcode 26.6 on GitHub](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885) compiled and linked the arm64 iPhoneOS app framework, checked Swift against the arm64 simulator SDK and assembled the unsigned [build 201 IPA](../IPA/). [Independent packaging check](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52956131813). The downloaded release asset matched SHA-256 `fe3567d5ee75a2fcf15063063da32f86e7b5a663998a86b3b21d3cb6a8bb2460`. The community iPhone engine remains pinned in Madar/Kit/Engine.json. The app uses the existing C++ queue, embedded Python and GHOST MTKView. This is an opt-in local Core ML phase. Editing, file operations and raw rendering have no model dependency. No remote inference service, account, credential or startup download is used.
+
+## Release and signing checks
+
+The public release download returned HTTP 200 without a GitHub login. The entire 169,497,862-byte IPA and editable Kora scene matched the release checksums. Re-running the package audit on the downloaded IPA verified CRCs, required resources, the exact startup scripts, bundle identities, arm64 platform and dependencies. A separate local cross-check of Mach-O symbol tables found all 1,156 distinct required local import/provider pairs across the app, framework and 18 dylibs. This check excludes system and weak imports.
+
+On a separate copy, the release workflow applied local ad-hoc signatures to each of the 18 dylibs, MadarKit and the app. Strict verification of the libraries and framework and a deep, strict codesign verification of the app succeeded. This rehearsal used no provisioning profile or personal certificate. Only the original unsigned IPA is distributed.
 
 ## Reproduction on an Apple development machine
 
@@ -11,11 +17,11 @@ bash Madar/Tools/apple.sh check
 bash Madar/Kit/build.sh
 url=$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')
 curl --retry 3 -fsSL "$url" -o build/engine.ipa
-python3 Madar/Kit/package.py build/engine.ipa dist/Madar-2.0.1-201-unsigned.ipa
-python3 Madar/Kit/package.py --verify dist/Madar-2.0.1-201-unsigned.ipa
+python3 Madar/Kit/package.py build/engine.ipa dist/Madar-2.0.1-201-iPhone.ipa
+python3 Madar/Kit/package.py --verify dist/Madar-2.0.1-201-iPhone.ipa
 ```
 
-The separate source-port build uses the generated Madar scheme in build/madar-iphoneos-arm64/Blender.xcodeproj. See [build notes](madar-build.md) for source provisioning and simulator library requirements. Locally, the Apple check exited 69 because Xcode and its SDK are absent. Swift syntax checks alone cannot validate SwiftUI, Foundation Models macros, Core ML availability, app linking, embedding or signing. Use local signing for the entire bundle, including MadarKit and the embedded libraries.
+The separate source-port build uses the generated Madar scheme in build/madar-iphoneos-arm64/Blender.xcodeproj. See [build notes](madar-build.md) for source provisioning and simulator library requirements. The Linux development machine has no Apple SDK. The GitHub build checks both SDK targets but the bundled device engine cannot run in the simulator. Use local signing for the entire bundle, including MadarKit and the embedded libraries.
 
 ## What was exercised
 
@@ -26,6 +32,12 @@ Linux x86_64, Blender 5.2.0 LTS fbe6228777e7, Swift 6.1.2, Python 3.12, Xvfb/Mes
 * Both pinned community source and prior IPA were inspected. Cycles sources include the iOS MTLCreateSystemDefaultDevice branch, and kernel.metal and Metal device strings are present in the old package. There is no iPhone session trace. The UI probes the live render enum, Cycles preferences and METAL devices. The automatic Cycles policy is CPU. Manual Metal requests select only Metal, disable MetalRT, restore preferences afterwards and propagate failures. This does not rule out an internal engine fallback. No combined mode is advertised. EEVEE and Workbench were rendered on the Linux host with Mesa. The nonempty output and dimensions check does not certify all shaders or physically correct shadows.
 * Offscreen CPU rendering, the motion fixture, sequence checkpoints and H.264/HEVC encode/decode passed. Each high-resolution test has three frames at 24 fps. This tests FFmpeg and Blender, not AVAssetWriter. The preview and final still use the same samples. Timing is elapsed host work for the requested frame. No neural postprocessing is applied.
 * The optional system assistant checks supported locales and availability. Only a typed allowlist reaches the bridge with document, mutation, frame, object name and session UID. The host rejected unknown, stale and out-of-range commands. Temporary light preview left the light count unchanged. Applying then undoing restored it. The actual Foundation Models response is unverified.
+
+## Core ML on macOS
+
+The [hosted Mac test](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954665167) used Xcode 26.6 on a disposable Intel Mac. It compiled the app's ModelFiles, ModelTransfer and Inference sources. The test harness supplies a Clang half-to-float conversion and a desktop memory check. It uses the CPU only. No weights or test images were published by the job.
+
+URLSession downloaded all three Apple assets. CryptoKit, Compression and Core ML validated, extracted, compiled, loaded and ran the models on the included Kora PNG. After deleting each transfer, a second process loaded the installed copies and predicted again with no new download. Depth produced a 353×392 grayscale 16-bit PNG with raw output range 0.00712204–0.8173828. The mask was 462×513 and the top label was “spotlight, spot”. The second process returned the same dimensions, ranges, PNG sizes and top label. This was a desktop reload check with networking available. iOS memory pressure, airplane mode on the phone, GPU/ANE, LiveContainer and the interactive flow still need device checks.
 
 ## Model catalog and tests
 
@@ -39,7 +51,7 @@ The catalog uses direct Apple HTTPS assets, SHA-256 of transport bytes, exact fi
 
 The exact URLs, checksums and embedded license notices are in [Models.json](../Madar/Resources/Models.json). The generator is developer-only. Never automatically accept a changed digest. Review the new source, license, specification, archive and numerical results first. No weights are redistributed.
 
-The Swift URLSession delegate downloaded all three assets. The Linux test uses OpenSSL and raw DEFLATE in place of CryptoKit and Compression, and filesystem fixtures in place of compiled Core ML packages. Retaining sessions until the host process exits avoids a Linux FoundationNetworking teardown abort. Reimport, mismatch, truncation, candidate loss, staged cleanup and pointer rollback passed. Resume data, Wi-Fi policy, first Core ML compilation, model eviction, cold airplane-mode execution and disk pressure on a real device remain unverified.
+The Swift URLSession delegate downloaded all three assets. The Linux test uses OpenSSL and raw DEFLATE in place of CryptoKit and Compression, and filesystem fixtures in place of compiled Core ML packages. Retaining sessions until the host process exits avoids a Linux FoundationNetworking teardown abort. Reimport, mismatch, truncation, candidate loss, staged cleanup and pointer rollback passed. Resume data, Wi-Fi policy, first iOS Core ML compilation, model eviction, cold airplane-mode execution and disk pressure on a real device remain unverified.
 
 The development-only tests execute the pinned graphs via CPU tensor operations with FP32 accumulation. No on-device or numerical equivalence claim follows. Kora yielded 2,459 graph operations for depth, finite raw output of 518×392 and a cropped 353×392 PNG16. Classification returned “spotlight, spot” with probability about 0.289 and segmentation returned class IDs 0, 1, 7. These are smoke tests of the assets. The fictional rover is not a labeled accuracy benchmark. The original image remained unchanged.
 
