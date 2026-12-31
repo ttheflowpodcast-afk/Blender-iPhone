@@ -94,6 +94,8 @@ class Session:
         info['axes']=[list(rotation @ Vector(v)) for v in ((1,0,0),(0,1,0),(0,0,1))]
         info['gate']=camera_gate(ctx)
         info['mutation']=self.mutation
+        info['renderer']=render.engine
+        info['pixelAspect']=render.pixel_aspect_x/render.pixel_aspect_y
         info['missing']=sum(1 for img in bpy.data.images if img.source=='FILE' and not img.packed_file
            and img.filepath and img.filepath.startswith('//') and not Path(bpy.path.abspath(img.filepath)).is_file()) if not getattr(self,'missing_checked',False) else self.missing
         self.missing=info['missing']
@@ -161,6 +163,9 @@ class Session:
             else:
                 rv.view_perspective='PERSP'
             return {}
+        if op=='engines':
+            from . import render
+            return dict(engines=render.capabilities(scene),metalState=render.metal())
         if op in ('preview','png','cover','sequence'):
             from .render import image, intact
             from uuid import uuid4
@@ -189,11 +194,19 @@ class Session:
             try:
                 if op=='sequence':
                     scene.frame_set(frame)
-                image(scene,dest,width,samples)
+                from time import monotonic
+                started=monotonic()
+                engine=cmd.get('engine','CYCLES')
+                device=cmd.get('device','CPU')
+                image(scene,dest,width,samples,engine,device,
+                      outline=cmd.get('outline',True),lighting=cmd.get('lighting','STUDIO'),
+                      color=cmd.get('color','MATERIAL'))
+                elapsed=monotonic()-started
             finally:
                 if scene.frame_current!=before:
                     scene.frame_set(before)
-            return dict(output=str(dest))
+            return dict(output=str(dest),renderSeconds=elapsed,usedEngine=engine,
+                        requestedDevice=device if engine=='CYCLES' else 'ENGINE')
         if op=='stage':
             if not scene.camera:
                 raise ValueError('camera')
@@ -295,6 +308,10 @@ class Session:
             self.drag=None
         elif op=='take':
             select(ctx,takes.bake(ctx,cmd))
+        elif op=='configureRender':
+            from .render import settings
+            for owner,attr,value in settings(scene,cmd['engine'],cmd['samples'],cmd['outline'],cmd['lighting'],cmd['color']):
+                setattr(owner,attr,value)
         elif op in ('assistantAction','lightPreview'):
             from .derived import proposal
             result=proposal(ctx,cmd,self)

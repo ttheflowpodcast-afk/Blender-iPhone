@@ -29,3 +29,55 @@ def cycles(call, name):
             assert not save['dirty']
             assert abs(save['position'][0]-.01*(i+1))<1e-5
     print('REOPEN_10_VIEWPORT_20_PASS',flush=True)
+
+def maps(call,reference):
+    from uuid import uuid4
+    import shutil
+    shot=yield from call('inspect')
+    filename=str(uuid4())+'.png'
+    temp=root()/'Inbox'/filename
+    shutil.copyfile(reference,temp)
+    args=dict(target=shot['active'],document=shot['file'],frame=shot['frame'],uid=shot['activeID'],
+              name=filename,kind='depth',model='DepthAnythingV2SmallF16',version='2.0')
+    yield from call('dataMap',mutation=-1,error='stale',**args)
+    yield from call('dataMap',mutation=shot['mutation'],**args)
+    temp.unlink()
+    def packed():
+        mat=bpy.context.active_object.active_material
+        return any(n.type=='TEX_IMAGE' and n.image and n.image.packed_file
+                   and n.image.colorspace_settings.name=='Non-Color' and 'Madar' in n.image
+                   for n in mat.node_tree.nodes)
+    assert packed()
+    yield from call('undo')
+    assert not packed()
+    yield from call('redo')
+    assert packed()
+    yield from call('save')
+    yield from call('close')
+    yield from call('open',name=shot['file'])
+    assert packed()
+    print('PACKED_DEPTH_UNDO_REOPEN_PASS',flush=True)
+
+def assistant(call):
+    from pathlib import Path
+    caps=yield from call('engines')
+    assert 'CYCLES' in caps['engines']
+    if caps['metalState']=='notBuilt':
+        yield from call('preview',device='METAL',error='notBuilt')
+    if not caps['camera']:
+        yield from call('camera')
+    state=yield from call('inspect')
+    before=len(bpy.data.lights)
+    args=dict(target=state['active'],document=state['file'],frame=state['frame'],uid=state['activeID'],
+              mutation=state['mutation'])
+    yield from call('assistantAction',action='anythingElse',amount=0,error='unsupported',**args)
+    yield from call('assistantAction',action='warmLight',amount=5000,error='range',**args)
+    args.update(action='warmLight',amount=350)
+    preview=yield from call('lightPreview',**args)
+    assert Path(preview['output']).is_file() and len(bpy.data.lights)==before
+    yield from call('assistantAction',**args)
+    assert len(bpy.data.lights)==before+1
+    yield from call('assistantAction',error='stale',**args)
+    yield from call('undo')
+    assert len(bpy.data.lights)==before
+    print('PROPOSAL_PREVIEW_UNDO_PASS',flush=True)

@@ -88,6 +88,11 @@ def run():
     shutil.copy2(root()/'Projects'/name,second)
     yield from cycles(call,'مع مسافات/Input.BLEND')
     print('IMPORT_KORA_PASS',flush=True)
+    if os.environ.get('MADAR_DEPTH'):
+        from regression import maps
+        yield from maps(call,os.environ['MADAR_DEPTH'])
+    from regression import assistant
+    yield from assistant(call)
     guest.rename(base/'Documents'/'Madar')
     print('GUEST_ROOT_PASS',flush=True)
     print('EVENT_LOOP_PASS',flush=True)

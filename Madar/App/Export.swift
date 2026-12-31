@@ -106,58 +106,175 @@ struct ExportPanel: View {
   @State private var status = ""
   private var width: Int { scene.portrait ? (large ? 1080 : 720) : (large ? 1920 : 1280) }
   private var total: Int { movie ? (scene.last - scene.first + 1) : 1 }
+  @EnvironmentObject private var center: ModelCenter
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Binding var expanded: Bool
+  var close: () -> Void
+  @State private var engines = [String: String]()
+  @State private var engine = "CYCLES"
+  @AppStorage("cyclesChoice") private var device = "AUTO"
+  @State private var metal = "unavailable"
+  @State private var outline = true
+  @State private var lighting = "STUDIO"
+  @State private var color = "MATERIAL"
+  @State private var elapsed: Double?
+  @State private var details = ""
+  @State private var enhance = false
+  private var busy: Bool { work != nil || center.locked }
+  private var configuration: String {
+    "\(engine)-\(device)-\(outline)-\(lighting)-\(color)-\(samples)-\(large)"
+  }
+  private var ratio: CGFloat {
+    CGFloat(Double(scene.width) / Double(max(scene.height, 1)) * (scene.pixelAspect ?? 1))
+  }
+  private var valid: Bool {
+    engines[engine] != nil && (engine != "CYCLES" || device != "METAL" || metal == "detected")
+  }
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      if let preview {
-        Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 160).clipShape(
-          RoundedRectangle(cornerRadius: 16))
-      }
-      Button("Preview frame") { start(previewOnly: true) }.disabled(work != nil)
+    VStack(spacing: 0) {
       HStack {
-        Text("Cycles · CPU")
+        Button {
+          withAnimation(reduced ? nil : .snappy) { expanded.toggle() }
+        } label: {
+          Glyph(expanded ? "chevron.down" : "chevron.up", "Resize")
+        }
         Spacer()
-        Text("\(scene.frame) · \(scene.fps, specifier:"%.2f") fps")
-      }
-      Group {
-        Picker("Format", selection: $movie) {
-          Text("PNG").tag(false)
-          Text("MP4").tag(true)
-        }.pickerStyle(.segmented)
-        Picker("Resolution", selection: $large) {
-          ForEach([false, true], id: \.self) { high in
-            let w = scene.portrait ? (high ? 1080 : 720) : (high ? 1920 : 1280)
-            let size = OutputSize.dimensions(
-              width: w, sourceWidth: scene.width, sourceHeight: scene.height)
-            Text(verbatim: "\(size.0) × \(size.1)").tag(high)
+        Text("Export").font(.headline)
+        Spacer()
+        Button(action: close) { Glyph("xmark", "Close") }.disabled(work != nil)
+          .accessibilityIdentifier("madar.exportClose")
+      }.buttonStyle(.plain)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          if let preview {
+            GeometryReader { geo in
+              let w = min(geo.size.width, geo.size.height * ratio)
+              Image(uiImage: preview).resizable()
+                .frame(width: w, height: w / max(0.01, ratio))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }.frame(height: expanded ? 236 : 154)
+              .background(.black, in: RoundedRectangle(cornerRadius: 16))
+              .accessibilityLabel("Preview frame")
+            if let elapsed {
+              Text(details + " · " + String(format: "%.2f s", elapsed)).font(
+                .footnote.monospacedDigit())
+            }
+            Picker("Preview", selection: $enhance) {
+              Text("Raw").tag(false)
+              Text("Enhance").tag(true)
+            }.pickerStyle(.segmented)
+            if enhance {
+              Text("No validated neural denoiser or upscaler. Raw export remains available.").font(
+                .footnote)
+            }
+            Button("Intelligence tools", systemImage: "sparkles") {
+              center.start(scene, photo: preview.cgImage)
+            }
+          } else {
+            IntelligenceButton()
           }
-        }.pickerStyle(.segmented).environment(\.layoutDirection, .leftToRight)
-        Stepper(tr("Samples") + "  \(samples)", value: $samples, in: 1...64)
-        if movie {
-          Toggle("HEVC", isOn: $hevc)
-          Text(tr("Silent video") + " · \(scene.first) – \(scene.last)")
-        }
-      }.disabled(work != nil)
+          Button("Preview frame", systemImage: "photo") { start(previewOnly: true) }
+            .accessibilityIdentifier("madar.preview")
+            .disabled(scene.camera.isEmpty || !valid)
+          Picker("Render engine", selection: $engine) {
+            ForEach(engines.keys.sorted(), id: \.self) { k in Text(engines[k] ?? k).tag(k) }
+          }
+          if engine == "CYCLES" {
+            Picker("Render device", selection: $device) {
+              Text("Automatic").tag("AUTO")
+              Text("CPU").tag("CPU")
+              if metal == "detected" { Text("Metal GPU · experimental").tag("METAL") }
+            }
+            if device == "AUTO" {
+              Text("Automatic uses CPU until Metal is verified.").font(.footnote)
+            }
+            if metal != "detected" { Text("Metal · " + tr("error." + metal)).font(.footnote) }
+            if device == "METAL" { Button("Use CPU") { device = "CPU" } }
+          }
+          if engine == "BLENDER_WORKBENCH" {
+            Toggle("Outline", isOn: $outline)
+            Picker("Light", selection: $lighting) {
+              Text("Studio").tag("STUDIO")
+              Text("Flat").tag("FLAT")
+            }
+            Picker("Color", selection: $color) {
+              Text("Material").tag("MATERIAL")
+              Text("Object").tag("OBJECT")
+              Text("Random").tag("RANDOM")
+            }
+          } else if engine == "CYCLES" || engine == "BLENDER_EEVEE" {
+            Stepper(tr("Samples") + "  \(samples)", value: $samples, in: 1...64)
+          }
+          Button("Keep settings in scene") { model.send("configureRender", options()) }
+          LabeledContent(
+            "Frame", value: "\(scene.frame) · " + String(format: "%.2f fps", scene.fps))
+          Picker("Format", selection: $movie) {
+            Text("PNG").tag(false)
+            Text("MP4").tag(true)
+          }.pickerStyle(.segmented)
+          Picker("Resolution", selection: $large) {
+            ForEach([false, true], id: \.self) { high in
+              let w = scene.portrait ? (high ? 1080 : 720) : (high ? 1920 : 1280)
+              let size = OutputSize.dimensions(
+                width: w, sourceWidth: scene.width, sourceHeight: scene.height)
+              Text(verbatim: "\(size.0) × \(size.1)").tag(high)
+            }
+          }.pickerStyle(.segmented).environment(\.layoutDirection, .leftToRight)
+          if movie {
+            Toggle("HEVC", isOn: $hevc)
+            Text(tr("Silent video") + " · \(scene.first) – \(scene.last)")
+          }
+          if scene.camera.isEmpty { Text("Add a camera first") }
+          if total > 1800 { Text("Shorten frame range") }
+        }.padding(16).disabled(busy)
+      }
       if work != nil {
-        ProgressView(value: Double(count), total: Double(max(1, total)))
         HStack {
+          if movie && count > 0 {
+            ProgressView(value: Double(count), total: Double(max(total, 1)))
+          } else {
+            ProgressView()
+          }
           Text(status)
-          Spacer()
-          Button("Cancel", role: .destructive) { work?.cancel() }
-        }
+          Button("Cancel", role: .destructive) { work?.cancel() }.frame(minHeight: 44)
+        }.padding(12)
       } else {
         Button {
           start(previewOnly: false)
         } label: {
           Label(
             count > 0 && movie ? tr("Resume") : tr("Export"), systemImage: "square.and.arrow.up"
-          ).frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.borderedProminent)
-        .disabled(scene.camera.isEmpty || total > 1800)
-        if scene.camera.isEmpty { Text("Add a camera first") }
-        if total > 1800 { Text("Shorten frame range") }
+          )
+          .frame(maxWidth: .infinity, minHeight: 44)
+        }.buttonStyle(.borderedProminent).disabled(
+          busy || !valid || scene.camera.isEmpty || total > 1800 || total < 1
+        )
+        .accessibilityIdentifier("madar.exportStart").padding(12)
       }
     }
+    .background(
+      opaque ? AnyShapeStyle(Color(uiColor: .systemBackground)) : AnyShapeStyle(.regularMaterial),
+      in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+    )
+    .task {
+      do {
+        let caps = try await model.call("engines")
+        engines = caps.engines ?? [:]
+        metal = caps.metalState ?? "unavailable"
+        if let stored = scene.renderer, engines[stored] != nil { engine = stored }
+        if device == "METAL" && metal != "detected" {
+          device = "CPU"
+          model.report(Failure(error: metal))
+        }
+      } catch { model.report(error) }
+    }
+    .onChange(of: configuration) { _, _ in
+      reset()
+      preview = nil
+      elapsed = nil
+    }
+    .onChange(of: movie) { _, _ in reset() }
     .onChange(of: scene.mutation) { _, _ in
       work?.cancel()
       reset()
@@ -171,17 +288,36 @@ struct ExportPanel: View {
     job = UUID().uuidString
     count = 0
   }
+  private func options(_ extras: [String: Any] = [:]) -> [String: Any] {
+    var args: [String: Any] = [
+      "engine": engine, "device": device, "samples": samples, "outline": outline,
+      "lighting": lighting, "color": color,
+    ]
+    args.merge(extras) { _, new in new }
+    return args
+  }
   private func start(previewOnly: Bool) {
-    guard work == nil else { return }
+    guard !busy, valid else { return }
+    center.rendering = true
+    center.trim()
+    status = tr("Rendering")
     work = Task { @MainActor in
-      defer { work = nil }
+      defer {
+        work = nil
+        center.rendering = false
+      }
       do {
         if previewOnly || !movie {
           let response = try await model.call(
             previewOnly ? "preview" : "png",
-            ["width": previewOnly ? 320 : width, "samples": previewOnly ? 1 : samples])
+            options(["width": previewOnly ? 320 : width]))
           try Task.checkCancellation()
           if let path = response.output {
+            elapsed = response.renderSeconds
+            details = engines[engine] ?? engine
+            if engine == "CYCLES" {
+              details += device == "METAL" ? " · " + tr("Metal requested, unverified") : " · CPU"
+            }
             preview = UIImage(contentsOfFile: path)
             if !previewOnly { model.share = URL(fileURLWithPath: path) }
           }
@@ -192,7 +328,7 @@ struct ExportPanel: View {
             guard model.state?.rev == scene.rev else { throw Failure(error: "stale") }
             status = "\(f) / \(scene.last)"
             let response = try await model.call(
-              "sequence", ["job": job, "frame": f, "width": width, "samples": samples])
+              "sequence", options(["job": job, "frame": f, "width": width]))
             guard let path = response.output else { throw Failure(error: "render") }
             paths.append(URL(fileURLWithPath: path))
             count = paths.count

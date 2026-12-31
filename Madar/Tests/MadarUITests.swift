@@ -53,7 +53,9 @@ final class MadarUITests: XCTestCase {
     try control("timeline").tap()
     capture(language + "-timeline-wide")
     try control("export").tap()
+    _ = try control("exportClose")
     capture(language + "-export-wide")
+    try control("exportClose").tap()
     XCUIDevice.shared.orientation = .portrait
     try control("materials").tap()
     capture(language + "-materials")

@@ -30,7 +30,7 @@ struct TouchSurface: UIViewRepresentable {
     var owner: TouchSurface
     init(_ owner: TouchSurface) { self.owner = owner }
     @objc func tap(_ g: UITapGestureRecognizer) {
-      guard let v = g.view?.window, v.bounds.width > 0, v.bounds.height > 0 else { return }
+      guard let v = g.view, v.bounds.width > 0, v.bounds.height > 0 else { return }
       if g.numberOfTapsRequired == 2 {
         owner.event("focus", [:])
         return
@@ -124,7 +124,8 @@ struct Editor: View {
               model.send(op, args)
             }
           }, context: { browser = true }
-        ).ignoresSafeArea()
+        ).padding(.horizontal, -10).padding(.vertical, -4)
+          .ignoresSafeArea().allowsHitTesting(model.panel != .export || !inspector)
         if !collapsed && model.panel == .model && !inspector && selected {
           handle(proxy)
         }
@@ -154,7 +155,7 @@ struct Editor: View {
           CameraPanel(scene: scene, camera: capture)
         }
         VStack(spacing: 8) {
-          if !transportBusy { top }
+          if !transportBusy && !(model.panel == .export && inspector) { top }
           if !collapsed && model.panel == .model && !inspector {
             HStack(alignment: .top) {
               tools
@@ -168,22 +169,36 @@ struct Editor: View {
           Spacer(minLength: 0)
         }
         if !collapsed && !transportBusy {
-          VStack(spacing: 8) {
-            Spacer(minLength: 0)
-            if model.panel == .timeline {
-              TimelinePanel(scene: scene).frame(maxHeight: wide ? 154 : 244)
-            } else if inspector && !wide {
-              details.frame(height: proxy.size.height * (widePanel ? 0.71 : 0.40))
-            } else if model.panel == .model && selected && !inspector {
-              ruler
+          if model.panel == .export && inspector {
+            ExportPanel(scene: scene, expanded: $widePanel) {
+              inspector = false
+              model.panel = .model
             }
-            dock
-          }
-          if wide && inspector {
-            HStack {
-              Spacer()
-              details.frame(width: min(350, proxy.size.width * 0.49))
-            }.padding(.vertical, 56)
+            .frame(
+              width: wide ? min(410, proxy.size.width * 0.56) : nil,
+              height: wide
+                ? max(160, proxy.size.height - 8)
+                : max(180, proxy.size.height * (widePanel ? 0.88 : 0.62))
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .trailing : .bottom)
+          } else {
+            VStack(spacing: 8) {
+              Spacer(minLength: 0)
+              if model.panel == .timeline {
+                TimelinePanel(scene: scene).frame(maxHeight: wide ? 154 : 244)
+              } else if inspector && !wide {
+                details.frame(height: proxy.size.height * (widePanel ? 0.71 : 0.40))
+              } else if model.panel == .model && selected && !inspector {
+                ruler
+              }
+              dock
+            }
+            if wide && inspector {
+              HStack {
+                Spacer()
+                details.frame(width: min(350, proxy.size.width * 0.49))
+              }.padding(.vertical, 56)
+            }
           }
         }
       }.padding(.horizontal, 10).padding(.vertical, 4)
@@ -235,6 +250,7 @@ struct Editor: View {
       }.modifier(Floating()).accessibilityIdentifier("madar.back")
       if !collapsed {
         Menu {
+          IntelligenceButton()
           Button("Save", systemImage: "square.and.arrow.down") { model.save() }.keyboardShortcut(
             "s")
           Button("Save a copy", systemImage: "doc.on.doc") {
@@ -440,6 +456,10 @@ struct Editor: View {
           withAnimation(reduced ? nil : .snappy(duration: 0.24)) {
             inspector = model.panel == tab ? !inspector : tab == .materials || tab == .export
             if tab == .camera || tab == .timeline { inspector = false }
+            if tab == .export {
+              model.playing = false
+              widePanel = false
+            }
             model.panel = tab
           }
           feedback()
@@ -478,7 +498,7 @@ struct Editor: View {
           switch model.panel {
           case .model: MeshPanel(scene: scene)
           case .materials: MaterialsPanel(scene: scene, showNodes: $nodes)
-          case .export: ExportPanel(scene: scene)
+          case .export: EmptyView()
           default: EmptyView()
           }
         }.padding(.horizontal, 16).padding(.bottom, 18)
