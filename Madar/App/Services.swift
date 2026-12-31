@@ -141,7 +141,7 @@ actor RemoteCatalog {
       "initialize",
       [
         "protocolVersion": MadarToolRegistry.legacy,
-        "clientInfo": ["name": "Madar", "version": "2.0.2"], "capabilities": Record(),
+        "clientInfo": ["name": "Madar", "version": "2.0.3"], "capabilities": Record(),
       ])
     guard res["protocolVersion"] as? String == MadarToolRegistry.legacy,
       let caps = res["capabilities"] as? Record

@@ -39,7 +39,7 @@ struct Snapshot: Codable {
   let file, active, kind, camera, mode: String
   let frame, first, last, width, height: Int
   let fps, lens: Double
-  let position, point, gate: [Double]?
+  let position, point, gate, cameraPosition: [Double]?
   let objects: [Entity]
   let mods: [Entity]?
   let materials: [MaterialInfo]

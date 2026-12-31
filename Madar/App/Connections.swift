@@ -222,7 +222,7 @@ private final class PhoneTLS: @unchecked Sendable {
     {
       result["resultType"] = "complete"
       result["_meta"] = [
-        MadarToolRegistry.prefix + "serverInfo": ["name": "Madar", "version": "2.0.2"]
+        MadarToolRegistry.prefix + "serverInfo": ["name": "Madar", "version": "2.0.3"]
       ]
     }
     guard

@@ -201,6 +201,8 @@ struct CameraPanel: View {
         if scene.camera.isEmpty {
           Button("Add camera") { model.send("camera") }.buttonStyle(.borderedProminent).controlSize(
             .large)
+        } else if manual {
+          CameraControls(scene:scene, visible:$manual)
         } else if camera.hasTake {
           HStack {
             Button("Discard", role: .destructive) { camera.discard() }
@@ -263,7 +265,7 @@ struct CameraPanel: View {
               Button {
                 manual = true
               } label: {
-                Glyph("move.3d", "Manual camera")
+                Label("Manual camera",systemImage:"move.3d").labelStyle(.iconOnly).frame(minWidth:44,minHeight:44)
               }
               Button("Rotation") { Task { await camera.start(model, spatial: false) } }
               Button("Spatial tracking") { explain = true }.buttonStyle(.borderedProminent)
@@ -273,18 +275,6 @@ struct CameraPanel: View {
       }
     }
     .padding(.bottom, camera.running || camera.hasTake ? 4 : 66)
-    .confirmationDialog("Manual camera", isPresented: $manual) {
-      ForEach(["X", "Y", "Z"], id: \.self) { axis in
-        ForEach([-1, 1], id: \.self) { sign in
-          Button(axis + (sign < 0 ? " −10 cm" : " +10 cm")) {
-            model.send("stage")
-            model.send(
-              "transform",
-              ["tool": "move", "axis": axis, "local": true, "value": Double(sign) * 0.1])
-          }
-        }
-      }
-    }
     .confirmationDialog(
       "Use camera for motion? No images are saved.", isPresented: $explain,
       titleVisibility: .visible

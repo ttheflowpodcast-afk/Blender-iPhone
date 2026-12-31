@@ -70,6 +70,7 @@ class Session:
         self.dirty = False
         self.drag = None
         self.tracking = None
+        self.pilot = None
         self.identity = None
         self.mutation = 0
         from .gateway import Gateway
@@ -94,6 +95,8 @@ class Session:
             info['position']=list(obj.matrix_world.translation * scene.unit_settings.scale_length)
         rotation=ctx.region_data.view_rotation.inverted()
         info['axes']=[list(rotation @ Vector(v)) for v in ((1,0,0),(0,1,0),(0,0,1))]
+        if scene.camera:
+            info["cameraPosition"]=list(scene.camera.matrix_world.translation * scene.unit_settings.scale_length)
         info['gate']=camera_gate(ctx)
         info['mutation']=self.mutation
         info['renderer']=render.engine
@@ -105,6 +108,61 @@ class Session:
         edit.describe(ctx,info)
         return info
 
+    def camera_control(self,ctx,cmd):
+        scene=ctx.scene
+        cam=scene.camera
+        if self.drag or self.tracking or not cam or cam.type!='CAMERA':
+            raise ValueError('camera')
+        if cam.library or cam.constraints or cam.animation_data or cam.parent or cam.rigid_body:
+            raise ValueError('lockedCamera')
+        axis=cmd.get('axis')
+        if axis not in ('right','up','forward','pan','tilt','roll'):
+            raise ValueError('range')
+        turn=axis in ('pan','tilt','roll')
+        value=number(cmd['value'],360 if turn else 1000)
+        key=(cmd['gesture'],cam.session_uid,scene.frame_current,axis)
+        start=cam.matrix_world.copy()
+        if self.pilot:
+            if self.pilot[0]!=key:
+                self.cancel_camera(ctx)
+                raise ValueError('stale')
+            start=self.pilot[1]
+        if any(cam.lock_rotation if turn else cam.lock_location):
+            raise ValueError('lockedCamera')
+        if turn:
+            local={'pan':'Y','tilt':'X','roll':'Z'}[axis]
+            position,rotation,scale=start.decompose()
+            delta=Quaternion(Vector((local=='X',local=='Y',local=='Z')),radians(-value if axis=='pan' else value))
+            cam.matrix_world=Matrix.LocRotScale(position,rotation @ delta,scale)
+        else:
+            local={'right':(1,0,0),'up':(0,1,0),'forward':(0,0,-1)}[axis]
+            shift=start.to_quaternion() @ Vector(local)
+            cam.matrix_world=Matrix.Translation(shift * (value / scene.unit_settings.scale_length)) @ start
+        self.pilot=(key,start)
+        ctx.view_layer.update()
+        if ctx.region_data and ctx.region_data.view_perspective!='CAMERA':
+            align_camera(ctx)
+        if cmd['op']=='cameraCommit':
+            try:
+                if value:
+                    io.finished(bpy.ops.ed.undo_push(message='Madar camera'))
+                    self.mutation+=1
+                    self.dirty=True
+            except Exception:
+                self.cancel_camera(ctx)
+                raise
+            self.pilot=None
+        return {}
+
+    def cancel_camera(self,ctx):
+        if self.pilot:
+            key,start=self.pilot
+            self.pilot=None
+            camera=ctx.scene.camera
+            if camera and camera.session_uid==key[1]:
+                camera.matrix_world=start
+                ctx.view_layer.update()
+
     def apply(self, ctx, cmd):
         op = cmd['op']
         if op == 'inspect':
@@ -114,6 +172,12 @@ class Session:
         if cmd.get('rev') != self.epoch:
             raise ValueError('stale')
         scene, obj, rv = ctx.scene, ctx.active_object, ctx.region_data
+        if op in ('cameraSlide','cameraCommit'):
+            return self.camera_control(ctx,cmd)
+        if self.pilot and op!='inspect':
+            self.cancel_camera(ctx)
+        if op=='cameraCancel':
+            return {}
         if self.tracking and op not in ('pose','stop'):
             raise ValueError("busy")
         if self.drag and op not in ('change','commit','cancel'):

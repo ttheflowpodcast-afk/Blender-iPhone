@@ -190,7 +190,7 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   func send(_ op: String, _ values: [String: Any] = [:]) {
     let request = Request(op: op, rev: state?.rev ?? 0, values: values)
     if let last = waiting.last, last.0.op == op, last.0.rev == request.rev,
-      ["change", "pose", "frame"].contains(op)
+      ["change", "pose", "frame", "cameraSlide"].contains(op)
     {
       waiting[waiting.count - 1].0 = request
       return
@@ -413,7 +413,7 @@ struct MadarRoot: View {
     .sheet(isPresented: $models.showing, onDismiss: { models.studio = false; models.chatOpen = false }) {
       IntelligenceView().environmentObject(models).environmentObject(session)
         .environmentObject(connections).modifier(ConsentBanner(manager: connections))
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        .presentationDetents(models.chatOpen ? [.large] : [.medium, .large]).presentationDragIndicator(.visible)
     }
     .environmentObject(models)
     .environmentObject(session)
@@ -425,7 +425,7 @@ struct MadarRoot: View {
       models.reset()
       connections.stop()
     }
-    .onChange(of: session.editing) { _, editing in if !editing { connections.stop() } }
+    .onChange(of: session.editing) { _, editing in if !editing { connections.stop(); models.chat.stop(); models.chat.clear() } }
     .onReceive(
       NotificationCenter.default.publisher(
         for: UIApplication.protectedDataWillBecomeUnavailableNotification)

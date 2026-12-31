@@ -17,7 +17,7 @@ xcrun swiftc -parse-as-library -swift-version 5 -target "$triple" -sdk "$sdk" \
   -Xlinker -compatibility_version -Xlinker 2.0.0 -Xlinker -current_version -Xlinker 2.3.3 \
   -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize -D MADAR_QWEN -I "$runtime" -L "$runtime" -lWhisperKit -lArgmaxCore \
   "$runtime/Qwen.o" -F "$runtime" -framework llama -framework Metal -framework Accelerate \
-  -framework Network -framework Security -framework CoreImage -framework CryptoKit \
+  -framework AuthenticationServices -framework Network -framework Security -framework CoreImage -framework CryptoKit \
   -Xlinker -rpath -Xlinker @executable_path/Frameworks \
   Madar/App/*.swift Madar/Kit/Mount.swift "$out/Exchange.o" "$out/DisabledFilter.o" -o "$kit"
 xcrun vtool -show-build "$kit"

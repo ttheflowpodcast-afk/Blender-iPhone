@@ -11,7 +11,7 @@ def public_error(exc):
     if isinstance(exc, OSError) and (exc.errno==errno.ENOSPC or str(exc) in ('space','Insufficient free space')):
         return 'space'
     if isinstance(exc, ValueError) and str(exc) in {
-        'busy','camera','cancelled','invalid','outside','newer','incomplete','conflict','gesture',
+        'busy','camera','lockedCamera','cancelled','invalid','outside','newer','incomplete','conflict','gesture',
         'range','select','storage','stale','unsaved','unavailable','render','metal','model','unsupported',
         'mesh','key','linked','occupied','mode','material','shape','invalidMap','noDevice','notBuilt','dataMap','limit','read'}:
         return str(exc)

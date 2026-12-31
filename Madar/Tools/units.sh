@@ -10,3 +10,5 @@ case "$(uname -s)" in
 esac
 swiftc -import-objc-header native/Studio.h Madar/App/Scene.swift Madar/Tests/Units.swift build/madar-test/Queue.o "$cpp" -module-cache-path "${TMPDIR:-/tmp}/madar-swift" -o build/madar-test/units
 build/madar-test/units
+swiftc -import-objc-header native/Studio.h Madar/App/{Scene,Protocol,ChatContract}.swift Madar/Tests/ChatTests.swift build/madar-test/Queue.o "$cpp" -module-cache-path "${TMPDIR:-/tmp}/madar-swift" -o build/madar-test/chat
+build/madar-test/chat

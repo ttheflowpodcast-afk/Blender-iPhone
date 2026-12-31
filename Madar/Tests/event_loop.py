@@ -68,6 +68,25 @@ def run():
     assert again['position']==[1,0,0]
     target=yield from call('camera')
     assert target['camera']=='Madar Camera'
+    from mathutils import Vector
+    start=bpy.context.scene.camera.matrix_world.copy()
+    for axis in ('forward','right','up','pan','tilt','roll'):
+        for v in (.1,.25):
+            result=yield from call('cameraSlide',axis=axis,gesture='slide',value=v)
+        current=bpy.context.scene.camera.matrix_world
+        if axis in ('forward','right','up'):
+            assert abs((current.translation-start.translation).length-.25)<1e-5
+        else:
+            assert current.to_quaternion().rotation_difference(start.to_quaternion()).angle>.001
+        assert result['active']==target['active'] and result['mutation']==target['mutation']
+        yield from call('cameraCancel')
+        assert all(abs(x-y)<1e-5 for a,b in zip(start,bpy.context.scene.camera.matrix_world) for x,y in zip(a,b))
+    moved=yield from call('cameraCommit',axis='forward',gesture='done',value=.4)
+    assert moved['mutation']==target['mutation']+1
+    assert abs((Vector(moved['cameraPosition'])-start.translation).length-.4)<1e-5
+    restored=yield from call('undo')
+    assert (Vector(restored['cameraPosition'])-start.translation).length<1e-5
+    print('CAMERA_CONTROL_PASS',flush=True)
     yield from call('frame',value=24)
     out=yield from call('save',name='RoundTrip.blend')
     assert not out['dirty']
