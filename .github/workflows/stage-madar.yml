@@ -1,0 +1,101 @@
+name: Validate and attach Madar 203 to the requested prerelease
+on:
+  push:
+    branches: [delivery/madar-203]
+    paths: ['.github/workflows/stage-madar.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  deliver:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 'ed343e612f56143c171558bc2f2978703acc38b01dd3677c9f955791ff361acd'
+          persist-credentials: false
+      - name: Match the build run to its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/53045913933 |
+            jq -e '.head_sha=="ed343e612f56143c171558bc2f2978703acc38b01dd3677c9f955791ff361acd" and .conclusion=="success" and .event=="push" and .head_branch=="madar/build-203"'
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53045913933
+          name: Madar-2.0.3-203-iPhone
+          path: verified
+      - name: Recheck binaries, dependency paths, runtime, assets and checksum
+        run: |
+          set -euo pipefail
+          python3 Madar/Kit/package.py --verify verified/Madar-2.0.3-203-iPhone.ipa
+          python3 - <<'PYTHON'
+          import zipfile,plistlib
+          with zipfile.ZipFile("verified/Madar-2.0.3-203-iPhone.ipa") as z:
+              base='Payload/Madar.app/'
+              kit=z.read(base+'Frameworks/MadarKit.framework/MadarKit')
+              assert b'AuthenticationServices.framework' in kit
+              assert b'dynamic_agent_client' in kit
+              assert b'Relative distance in metres' in kit
+              assert b'camera_control' in z.read(base+'Assets/5.2/scripts/startup/madar/session.py')
+              strings=plistlib.loads(z.read(base+'ar.lproj/Localizable.strings'))
+              for key in ['Continue with ChatGPT','Camera axis','Enter camera offset','Review proposal']:
+                  assert strings.get(key) and strings[key]!=key,key
+              print('MADAR_203_CHAT_CAMERA_AR_PASS')
+          PYTHON
+          cd verified
+          echo '4660e89b8615c578c2e6c2b09cc4586e02bbab9764f4efb98552a56b2f1426bc  Madar-2.0.3-203-iPhone.ipa' | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+          sha256sum Madar-2.0.3-203-iPhone.ipa > SHA256SUMS.txt
+          cp ../Madar/Resources/Kora.blend Madar-Kora.blend
+          sha256sum Madar-Kora.blend >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach to this matching draft only
+        working-directory: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/505886421" | jq -e '.draft and .prerelease and .tag_name=="madar-2.0.3-beta.4" and .target_commitish=="ed343e612f56143c171558bc2f2978703acc38b01dd3677c9f955791ff361acd"'
+          gh release upload madar-2.0.3-beta.4 Madar-2.0.3-203-iPhone.ipa SHA256SUMS.txt Madar-Kora.blend
+
+  signing-check:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53045913933
+          name: Madar-2.0.3-203-iPhone
+          path: checked
+      - name: Rehearse signing a separate copy and verify all nested code
+        working-directory: checked
+        run: |
+          set -euo pipefail
+          echo '4660e89b8615c578c2e6c2b09cc4586e02bbab9764f4efb98552a56b2f1426bc  Madar-2.0.3-203-iPhone.ipa' | shasum -a 256 --check
+          unzip -q Madar-2.0.3-203-iPhone.ipa
+          app=Payload/Madar.app
+          count=0
+          for lib in "$app"/Assets/lib/*.dylib; do
+            codesign --force --sign - --timestamp=none "$lib"
+            codesign --verify --strict "$lib"
+            count=$((count+1))
+          done
+          test "$count" -eq 18
+          codesign --force --sign - --timestamp=none "$app/Frameworks/llama.framework"
+          codesign --verify --strict --verbose=2 "$app/Frameworks/llama.framework"
+          codesign --force --sign - --timestamp=none "$app/Frameworks/MadarKit.framework"
+          codesign --verify --strict --verbose=2 "$app/Frameworks/MadarKit.framework"
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --strict --deep --verbose=2 "$app"
+          echo "MADAR_ADHOC_VERIFY_PASS $count libraries, both frameworks and app (no provisioning)"
