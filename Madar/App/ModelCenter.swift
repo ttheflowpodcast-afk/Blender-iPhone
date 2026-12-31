@@ -264,7 +264,7 @@ struct SceneTarget: Equatable {
   func effective(_ entry: CatalogModel) -> ComputeChoice {
     guard policy == .automatic else { return policy }
     let results = ComputeChoice.allCases.compactMap { setting -> ModelReport? in
-      guard let data = try? Data(contentsOf: profile(entry, setting)),
+      guard let data = try? Data(contentsOf: profile(entry, setting: setting)),
         let report = try? JSONDecoder().decode(ModelReport.self, from: data),
         report.qualifies(for: entry)
       else { return nil }
