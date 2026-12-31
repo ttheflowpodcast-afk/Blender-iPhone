@@ -1,8 +1,18 @@
+## Madar 2.0.3 · Beta 4 (203)
+
+[Arabic walkthrough](Madar-203-ar.md) · [Build, evidence and open checks](Madar-203-verification.md)
+
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53045913933) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53047042625)
+
+Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone, LiveContainer, account sign-in and live inference tests remain open.
+
+Build 203 adds an optional local open-source ChatGPT client. Sending a message transmits typed text and recent conversation context to OpenAI. Scene metadata is opt-in. Hosted MCP and ChatGPT history import are unavailable. Chat proposals use the existing local Blender review flow. The camera uses scene-camera transforms independent of object selection. Six axes, gesture cancellation, one-step undo and cold file reopen passed on Linux. Real device sign-in, Keychain, gesture feel and accessibility remain unverified.
+
 ## Madar 2.0.2 · Beta 3 (202)
 
 [Arabic walkthrough](Madar-202-ar.md) · [Build, evidence and open checks](Madar-202-verification.md)
 
-[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53039571315) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53040178645)
+[Archived IPA 202](https://github.com/ttheflowpodcast-afk/Blender-iPhone/releases/tag/madar-2.0.2-beta.3) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53039571315) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53040178645)
 
 Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
 
