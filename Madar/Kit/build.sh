@@ -12,7 +12,7 @@ xcrun clang++ -target "$triple" -isysroot "$sdk" -std=c++17 -Os -c Madar/Kit/Exc
 xcrun clang -target "$triple" -isysroot "$sdk" -Os -c Madar/Kit/DisabledFilter.c -o "$out/DisabledFilter.o"
 kit="$out/MadarKit.framework/MadarKit"
 xcrun swiftc -parse-as-library -swift-version 5 -target "$triple" -sdk "$sdk" \
-  -import-objc-header native/Studio.h -module-name MadarKit -emit-library \
+  -import-objc-header native/Studio.h -module-name MadarKit -whole-module-optimization -emit-library \
   -Xlinker -install_name -Xlinker @rpath/MadarKit.framework/MadarKit \
   -Xlinker -compatibility_version -Xlinker 2.0.0 -Xlinker -current_version -Xlinker 2.3.3 \
   -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize -D MADAR_QWEN -I "$runtime" -L "$runtime" -lWhisperKit -lArgmaxCore \

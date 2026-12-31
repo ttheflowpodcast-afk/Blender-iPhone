@@ -42,6 +42,6 @@ for name in ArgmaxCore WhisperKit; do
   find "$src/$name" -name '*.swift' | LC_ALL=C sort > "$out/$name.sources"
   xcrun swiftc -target arm64-apple-ios26.0 -sdk "$sdk" -swift-version 5 -parse-as-library -Osize \
     -whole-module-optimization -I "$out" -emit-module -emit-module-path "$out/$name.swiftmodule" \
-    -module-name "$name" -emit-library -static -o "$out/lib$name.a" @"$out/$name.sources"
+    -package-name argmax_oss_swift -module-name "$name" -emit-library -static -o "$out/lib$name.a" @"$out/$name.sources"
 done
 xcrun clang++ -target arm64-apple-ios26.0 -isysroot "$sdk" -std=c++17 -Os -I"$fw/Headers" -c native/Qwen.cc -o "$out/Qwen.o"

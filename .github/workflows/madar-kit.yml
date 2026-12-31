@@ -22,8 +22,10 @@ jobs:
           echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
           export DEVELOPER_DIR="$app/Contents/Developer"
           xcodebuild -version
+          xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 -target arm64-apple-ios26.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -import-objc-header native/Studio.h Madar/App/*.swift Madar/Kit/Mount.swift &
+          simulator=$!
           bash Madar/Kit/build.sh
-          xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 -target arm64-apple-ios26.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -import-objc-header native/Studio.h Madar/App/*.swift Madar/Kit/Mount.swift
+          wait "$simulator"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
