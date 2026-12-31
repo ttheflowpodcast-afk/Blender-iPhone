@@ -72,6 +72,8 @@ class Session:
         self.tracking = None
         self.identity = None
         self.mutation = 0
+        from .gateway import Gateway
+        self.gateway = Gateway()
 
     def snapshot(self, ctx):
         scene, obj = ctx.scene, ctx.active_object
@@ -116,6 +118,8 @@ class Session:
             raise ValueError("busy")
         if self.drag and op not in ('change','commit','cancel'):
             raise ValueError("busy")
+        if op == 'gateway':
+            return self.gateway.command(ctx,self,cmd)
         if op in ('open','new','close'):
             if self.dirty and not cmd.get("discard"):
                 raise ValueError("unsaved")
@@ -140,6 +144,7 @@ class Session:
         if op == 'save':
             self.path = io.save_copy(self.path,cmd.get("name"),expected=self.identity)
             self.identity=io.identity(self.path)
+            self.mutation+=1
             self.path.with_name("."+self.path.name+".recovery.blend").unlink(missing_ok=True)
             self.dirty=False
             return {}

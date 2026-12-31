@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Paired HTTPS client for Codex (macOS). Never log payloads, tokens or URLs."""
+import sys, json, time, http.client, ssl, hashlib, secrets, ipaddress, pathlib, getpass
+from urllib.parse import urlsplit
+
+SERVICE='org.madar.bridge'
+LIMIT=1048576
+META='io.modelcontextprotocol/protocolVersion'
+def keychain():
+    from keyring.backends.macOS import Keyring
+    if sys.platform!='darwin': raise RuntimeError('macOS Keychain required')
+    return Keyring()
+
+def send(cfg,msg,path='/mcp'):
+    u=urlsplit(cfg['endpoint'])
+    if u.scheme!='https' or u.path!='/mcp' or u.username or u.password or u.query or u.fragment:
+        raise ValueError('address')
+    ip=ipaddress.ip_address(u.hostname)
+    if not (ip.is_loopback or any(ip in ipaddress.ip_network(c) for c in
+                ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))): raise ValueError('LAN')
+    if time.time()>=cfg['expires']: raise PermissionError('expired')
+    context=ssl.create_default_context(cadata=cfg.get('ca'))
+    context.minimum_version=ssl.TLSVersion.TLSv1_2
+    body=json.dumps(msg,separators=(',',':'),allow_nan=False).encode()
+    if len(body)>262144: raise ValueError('size')
+    conn=http.client.HTTPSConnection(u.hostname,u.port,timeout=90,context=context)
+    try:
+        conn.connect()
+        cert=conn.sock.getpeercert(binary_form=True)
+        if not secrets.compare_digest(hashlib.sha256(cert).hexdigest(),cfg['fingerprint']):
+            raise PermissionError('identity')
+        headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream',
+                 'Connection':'close','Authorization':'Bearer '+cfg['token']}
+        if path=='/mcp':
+            p=msg.get('params',{})
+            method=msg['method']
+            version=p.get('_meta',{}).get(META,'2025-11-25')
+            if method!='initialize': headers['MCP-Protocol-Version']=version
+            if version=='2026-07-28':
+                headers['Mcp-Method']=method
+                if method in ('tools/call','prompts/get','resources/read'):
+                    headers['Mcp-Name']=p['uri' if method=='resources/read' else 'name']
+        conn.request('POST',path,body,headers)
+        res=conn.getresponse()
+        if res.status==202 and 'id' not in msg: return None
+        if res.status!=200 or res.headers.get_content_type()!='application/json':
+            raise RuntimeError('not accepted')
+        data=res.read(LIMIT+1)
+        if len(data)>LIMIT: raise ValueError('size')
+        result=json.loads(data)
+        if path=='/mcp' and (result.get('id')!=msg.get('id') or result.get('jsonrpc')!='2.0'):
+            raise ValueError('response')
+        return result
+    finally: conn.close()
+
+def stdio(cfg):
+    for raw in iter(lambda:sys.stdin.buffer.readline(262145),b''):
+        if len(raw)>262144 or not raw.endswith(b'\n'): return 2
+        try: msg=json.loads(raw)
+        except Exception: msg=None
+        try:
+            if type(msg)!=dict: raise ValueError()
+            result=send(cfg,msg)
+        except Exception:
+            print('Madar request not confirmed. Check access and operation status before retrying.',file=sys.stderr)
+            if isinstance(msg,dict) and 'id' not in msg: continue
+            result=dict(jsonrpc='2.0',id=msg.get('id') if isinstance(msg,dict) else None,
+                        error=dict(code=-32000,message='Transport failure or unknown outcome'))
+        if result is not None: print(json.dumps(result,separators=(',',':')),flush=True)
+
+def main():
+    mode=sys.argv[1] if len(sys.argv)>1 else ''
+    if mode=='pair':
+        cfg=json.loads(getpass.getpass('Paste one-time QR contents: '))
+        if not time.time()<cfg['expires']<=time.time()+150: raise ValueError()
+        cfg.pop('ca',None)
+        if len(sys.argv)>2:
+            cfg['ca']=pathlib.Path(sys.argv[2]).read_text()
+        code=str(secrets.randbelow(1000000)).zfill(6)
+        print('Compare on iPhone before accepting:',code,file=sys.stderr,flush=True)
+        fresh=send(cfg,{'name':'Codex','code':code},'/pair')
+        cfg.update(token=fresh['token'],expires=fresh['expires'])
+        keychain().set_password(SERVICE,'active',json.dumps(cfg))
+    elif mode=='forget': keychain().delete_password(SERVICE,'active')
+    elif mode=='stdio': return stdio(json.loads(keychain().get_password(SERVICE,'active')))
+    else: raise ValueError()
+if __name__=='__main__':
+    try: sys.exit(main())
+    except Exception:
+        sys.exit('Pair again with a trusted iPhone. Mac Keychain and valid TLS identity required.')

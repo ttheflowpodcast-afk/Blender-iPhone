@@ -54,6 +54,8 @@ struct Snapshot: Codable {
   let metalState, renderer, usedEngine, requestedDevice: String?
   let pixelAspect, renderSeconds: Double?
   let output: String?
+  let rpc, ticket, scope, review: String?
+  let reviewFiles: [String]?
   let projects: [String]?
   var title: String { file.isEmpty ? "Madar" : (file as NSString).lastPathComponent }
   var portrait: Bool { height > width }
