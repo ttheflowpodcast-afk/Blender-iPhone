@@ -124,14 +124,16 @@ class Session:
                 self.path = None
             self.missing_checked=False
             self.identity=io.identity(self.path)
-            self.epoch += 1
             self.initial = True
             self.dirty = op == 'new'
             if self.dirty:
                 # Publish a real, recoverable scene before returning the card.
-                self.path = io.save_copy(None)
-                self.identity = io.identity(self.path)
-                self.dirty = False
+                try:
+                    self.path = io.save_copy(None)
+                    self.identity = io.identity(self.path)
+                finally:
+                    self.dirty = False
+            self.epoch += 1
             return {}
         if op == 'save':
             self.path = io.save_copy(self.path,cmd.get("name"),expected=self.identity)

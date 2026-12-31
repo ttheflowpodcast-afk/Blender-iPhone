@@ -5,23 +5,25 @@ struct UnitTests {
   static func main() throws {
     let fm = FileManager.default
     let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? fm.removeItem(at:base) }
-    let moved = base.appendingPathComponent("Documents/Data/Application/guest/Documents/Madar/Projects")
+    defer { try? fm.removeItem(at: base) }
+    let moved = base.appendingPathComponent(
+      "Documents/Data/Application/guest/Documents/Madar/Projects")
     let alias = base.appendingPathComponent("linked")
-    try fm.createDirectory(at:moved,withIntermediateDirectories:true)
-    try fm.createSymbolicLink(at:alias,withDestinationURL:moved)
+    try fm.createDirectory(at: moved, withIntermediateDirectories: true)
+    try fm.createSymbolicLink(at: alias, withDestinationURL: moved)
     let ids = ["a/ملف تجريبي.BLEND", "b/ملف تجريبي.BLEND"]
     for id in ids {
       let file = moved.appendingPathComponent(id)
-      try fm.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
-      try Data("BLENDER17-01v0502".utf8).write(to:file)
-      let relative = try ProjectPath.identifier(file,under:alias)
+      try fm.createDirectory(
+        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try Data("BLENDER17-01v0502".utf8).write(to: file)
+      let relative = try ProjectPath.identifier(file, under: alias)
       let size = try ProjectPath.validate(file)
-      precondition(relative == id && size==17)
-      precondition(ProjectPath.match("/old/Documents/Madar/Projects/"+id,ids:ids)==id)
+      precondition(relative == id && size == 17)
+      precondition(ProjectPath.match("/old/Documents/Madar/Projects/" + id, ids: ids) == id)
     }
-    precondition(ProjectPath.match("ملف تجريبي.BLEND",ids:ids)==nil)
-    precondition((try? ProjectPath.identifier(base, under:moved))==nil)
+    precondition(ProjectPath.match("ملف تجريبي.BLEND", ids: ids) == nil)
+    precondition((try? ProjectPath.identifier(base, under: moved)) == nil)
     print("ROOT_ALIAS_AND_ID_PASS")
     let ar = Locale(identifier: "ar_EG")
     let en = Locale(identifier: "en_US")

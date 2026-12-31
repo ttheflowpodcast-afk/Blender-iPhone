@@ -13,7 +13,7 @@ def public_error(exc):
     if isinstance(exc, ValueError) and str(exc) in {
         'busy','camera','cancelled','invalid','outside','newer','incomplete','conflict','gesture',
         'range','select','storage','stale','unsaved','unavailable','render','metal','model','unsupported',
-        'mode','material','shape','invalidMap','noDevice','notBuilt','dataMap','limit','read'}:
+        'mesh','key','linked','occupied','mode','material','shape','invalidMap','noDevice','notBuilt','dataMap','limit','read'}:
         return str(exc)
     return 'failed'
 
@@ -25,10 +25,11 @@ session=Session()
 pending=None
 worker=None
 transfer=None
+stage="idle"
 
 
 def tick():
-    global pending, worker, transfer
+    global pending, worker, transfer, stage
     try:
         ctx=bpy.context
         if not ctx.window_manager.windows:
@@ -65,6 +66,7 @@ def tick():
                 token,raw=item
                 pending=(token,{})
                 cmd=json.loads(raw)
+                stage=cmd.get('op') if cmd.get('op') in ('open','save','import','inspect','new','saveRecovery','dataMap') else 'edit'
                 if bridge.cancelled(token):
                     raise ValueError("cancelled")
                 if cmd['op']=='import':
@@ -84,7 +86,7 @@ def tick():
             bridge.complete(token,json.dumps(reply,ensure_ascii=False,allow_nan=False))
             pending=None
     except Exception as exc:
-        print("Madar", "transfer" if transfer else "command", type(exc).__name__,
+        print("Madar", stage, type(exc).__name__,
               getattr(exc, 'errno', None), public_error(exc), flush=True)
         if pending:
             bridge.complete(pending[0],json.dumps(dict(error=public_error(exc),rev=session.epoch)))

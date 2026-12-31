@@ -35,9 +35,18 @@ def root():
 def inside(folder, name):
     base = root() / folder
     path = base / projects.validate_name(name)
-    if (base.is_symlink() or path.is_symlink() or
-            not path.resolve(strict=True).is_relative_to(base.resolve())):
+    # Only traverse our owned subtree. Strictly resolving every ancestor of the
+    # app's container can require permissions on the host that the guest lacks.
+    if base.is_symlink():
         raise ValueError("outside")
+    item=base
+    for part in path.relative_to(base).parts:
+        item=item/part
+        if item.is_symlink():
+            raise ValueError("outside")
+    import stat
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError("invalid")
     return path
 
 
