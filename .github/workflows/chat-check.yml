@@ -1,0 +1,19 @@
+name: Check Madar chat against iOS 26
+on:
+  push:
+    branches: [qa/madar-203]
+permissions:
+  contents: read
+jobs:
+  swift:
+    if: github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          xcrun --sdk iphoneos swiftc -typecheck -whole-module-optimization -swift-version 5 -target arm64-apple-ios26.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -import-objc-header native/Studio.h Madar/App/*.swift Madar/Kit/Mount.swift
