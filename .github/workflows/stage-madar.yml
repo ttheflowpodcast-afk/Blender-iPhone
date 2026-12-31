@@ -1,0 +1,85 @@
+name: Validate and attach Madar 201 to the requested prerelease
+on:
+  push:
+    branches: [delivery/madar-201]
+    paths: ['.github/workflows/stage-madar.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  deliver:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: '55bbf85c25f824ba2485105afc9916726cd88ef1817733a739c9305c78792ec1'
+          persist-credentials: false
+      - name: Match the build run to its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/52954460885 |
+            jq -e '.head_sha=="55bbf85c25f824ba2485105afc9916726cd88ef1817733a739c9305c78792ec1" and .conclusion=="success" and .event=="push" and .head_branch=="madar/build-201"'
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52954460885
+          name: Madar-2.0.1-201-iPhone
+          path: verified
+      - name: Recheck binaries, dependency paths, runtime, assets and checksum
+        run: |
+          set -euo pipefail
+          python3 Madar/Kit/package.py --verify verified/Madar-2.0.1-201-iPhone.ipa
+          cd verified
+          echo 'fe3567d5ee75a2fcf15063063da32f86e7b5a663998a86b3b21d3cb6a8bb2460  Madar-2.0.1-201-iPhone.ipa' | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+          sha256sum Madar-2.0.1-201-iPhone.ipa > SHA256SUMS.txt
+          cp ../Madar/Resources/Kora.blend Madar-Kora.blend
+          sha256sum Madar-Kora.blend >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Attach to this matching draft only
+        working-directory: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/505274349" | jq -e '.draft and .prerelease and .tag_name=="madar-2.0.1-beta.2" and .target_commitish=="55bbf85c25f824ba2485105afc9916726cd88ef1817733a739c9305c78792ec1"'
+          gh release upload madar-2.0.1-beta.2 Madar-2.0.1-201-iPhone.ipa SHA256SUMS.txt Madar-Kora.blend
+
+  signing-check:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52954460885
+          name: Madar-2.0.1-201-iPhone
+          path: checked
+      - name: Rehearse signing a separate copy and verify all nested code
+        working-directory: checked
+        run: |
+          set -euo pipefail
+          echo 'fe3567d5ee75a2fcf15063063da32f86e7b5a663998a86b3b21d3cb6a8bb2460  Madar-2.0.1-201-iPhone.ipa' | shasum -a 256 --check
+          unzip -q Madar-2.0.1-201-iPhone.ipa
+          app=Payload/Madar.app
+          count=0
+          for lib in "$app"/Assets/lib/*.dylib; do
+            codesign --force --sign - --timestamp=none "$lib"
+            codesign --verify --strict "$lib"
+            count=$((count+1))
+          done
+          test "$count" -gt 0
+          codesign --force --sign - --timestamp=none "$app/Frameworks/MadarKit.framework"
+          codesign --verify --strict --verbose=2 "$app/Frameworks/MadarKit.framework"
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --strict --deep --verbose=2 "$app"
+          echo "MADAR_ADHOC_VERIFY_PASS $count libraries, framework and app (no provisioning)"
