@@ -109,7 +109,7 @@ struct RuntimeModel: Identifiable, Decodable, Sendable {
       if let coordinatorError { throw coordinatorError }
       try Task.checkCancellation()
       if id == "x2" {
-        let compiled = try MLModel.compileModel(at: dest)
+        let compiled = try await MLModel.compileModel(at: dest)
         defer { try? fm.removeItem(at: compiled) }
         let model = try MLModel(
           contentsOf: compiled, configuration: ComputeChoice.cpu.configuration)
