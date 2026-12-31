@@ -148,3 +148,56 @@ def proposal(ctx,cmd,session):
     else:
         raise ValueError('unsupported')
     return None
+
+def texture(ctx,cmd,session):
+    """Copy first, then attach the selected image to just one object slot."""
+    from .actions import copy_material,assign,require
+    obj=target(ctx,cmd,session)
+    role=cmd.get('role')
+    repeat=cmd.get('uvRepeat',1)
+    require(type(repeat)==int and 1<=repeat<=32,'range')
+    if repeat>1: require(obj.type=='MESH' and obj.data.uv_layers.active,'mesh')
+    require(role in ('color','roughness','normal','height'),'invalidMap')
+    require(re.fullmatch(r'[0-9A-Fa-f-]{36}\.png',cmd['name']),'invalidMap')
+    path=io.inside("Inbox",cmd['name'])
+    with path.open('rb') as file: header=file.read(26)
+    require(path.stat().st_size<=16<<20 and len(header)==26 and header[:8]==b'\x89PNG\r\n\x1a\n'
+            and all(0<n<=4096 for n in struct.unpack('>II',header[16:24])),'limit')
+    image=bpy.data.images.load(str(path),check_existing=False)
+    mat=None
+    try:
+        image.colorspace_settings.name='sRGB' if role=='color' else 'Non-Color'
+        require(image.size[0]*image.size[1]>0,'invalidMap')
+        image.pack()
+        require(image.packed_file,'invalidMap')
+        image.filepath_raw='//Madar/'+path.name
+        mat,shader=copy_material(obj)
+        tree=mat.node_tree
+        tex=tree.nodes.new('ShaderNodeTexImage')
+        tex.image=image
+        tex.location=(-730,185)
+        tex.extension='REPEAT'
+        if repeat>1:
+            coords=tree.nodes.new('ShaderNodeTexCoord')
+            coords.location=(-1260,185)
+            mapping=tree.nodes.new('ShaderNodeMapping')
+            mapping.location=(-1010,185)
+            mapping.inputs['Scale'].default_value=(repeat,repeat,1)
+            tree.links.new(coords.outputs['UV'],mapping.inputs['Vector'])
+            tree.links.new(mapping.outputs['Vector'],tex.inputs['Vector'])
+        source=tex.outputs['Color']
+        if role in ('normal','height'):
+            effect=tree.nodes.new('ShaderNodeNormalMap' if role=='normal' else 'ShaderNodeBump')
+            effect.location=(-430,-220)
+            tree.links.new(source,effect.inputs['Color' if role=='normal' else 'Height'])
+            source=effect.outputs['Normal']
+            dest=shader.inputs['Normal']
+        else: dest=shader.inputs['Base Color' if role=='color' else 'Roughness']
+        tree.links.new(source,dest)
+        tree.nodes.active=tex
+        mat.name='Madar · '+role
+        assign(obj,mat)
+    except Exception:
+        if mat and not mat.users:bpy.data.materials.remove(mat)
+        if not image.users:bpy.data.images.remove(image)
+        raise

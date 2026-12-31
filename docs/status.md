@@ -1,3 +1,9 @@
+## Madar 2.0.2 · local development 202
+
+[Arabic setup](Madar-202-ar.md) · [Results and device gates](Madar-202-verification.md) · [Tool map](Madar-202-tools.md)
+
+Host coverage includes real Blender 5.2.0 event-loop operations through the Kit queue, local TLS MCP and Codex CLI, CPU model checks, ComfyUI 0.50.0 and media exports. The new iOS UI, native pairing, microphone, Swift inference and packaging await Apple SDK and iPhone validation. No 202 IPA or publication. The release below is historical.
+
 ## Madar 2.0.1 · Beta 2 (201)
 
 [Arabic walkthrough](Madar-201-ar.md) · [Build, evidence and open checks](Madar-201-verification.md)

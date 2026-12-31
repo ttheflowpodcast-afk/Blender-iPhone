@@ -1,0 +1,2374 @@
+[
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_scene_get",
+      "description": "Scene summary and opaque edit target.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_scene_get",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_capabilities",
+      "description": "Registered render engines and limits.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_capabilities",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_scene_check",
+      "description": "Resource warnings and estimated framing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_scene_check",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_selection_get",
+      "description": "Active selection IDs and types.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_selection_get",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_timeline_get",
+      "description": "FPS, range and shot markers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_timeline_get",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_objects_list",
+      "description": "Page of at most 32 objects, starting at offset 0.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "offset"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_objects_list",
+      "arguments": {
+        "offset": 0
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_operation_status",
+      "description": "Look up a write before retrying.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_operation_status",
+      "arguments": {
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "preview",
+    "definition": {
+      "name": "madar_preview",
+      "description": "Render 320px PNG via Cycles CPU, one sample. Shares a thumbnail. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_preview",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_light_set",
+      "description": "Create warm light behind selection, energy in W (Sun in W/m²). Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SUN",
+              "AREA",
+              "POINT",
+              "SPOT"
+            ]
+          },
+          "watts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "kind",
+          "watts"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_light_set",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "kind": "SUN",
+        "watts": 350
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_material_set",
+      "description": "Principled roughness, metallic and linear RGB on an independent material copy. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "metallic": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "r": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "b": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "roughness",
+          "metallic",
+          "r",
+          "g",
+          "b"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_material_set",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "roughness": 0.42,
+        "metallic": 0,
+        "r": 0.05,
+        "g": 0.2,
+        "b": 0.65
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_object_create",
+      "description": "Create and select a primitive in metres. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cube",
+              "sphere",
+              "plane",
+              "torus"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_object_create",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "kind": "cube"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_object_select",
+      "description": "Select an object by session UID. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "uid": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "uid"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_object_select",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "uid": 1
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_transform",
+      "description": "World translation in metres, rotation in degrees or positive scale factor. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "tool": {
+            "type": "string",
+            "enum": [
+              "move",
+              "rotate",
+              "scale"
+            ]
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "X",
+              "Y",
+              "Z"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "tool",
+          "axis",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_transform",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "tool": "move",
+        "axis": "X",
+        "value": 1
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_duplicate",
+      "description": "Duplicate only the active object, optionally sharing geometry. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "linked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "linked"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_duplicate",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "linked": false
+      }
+    }
+  },
+  {
+    "scope": "delete",
+    "definition": {
+      "name": "madar_delete",
+      "description": "Delete only the active local object. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_delete",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_collection",
+      "description": "Link the active object to a new collection. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 48,
+            "minLength": 1,
+            "pattern": "^[\\w -]{1,48}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_collection",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "label": "Shot 1"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_modifier",
+      "description": "Add a bounded modifier to a mesh. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BEVEL",
+              "ARRAY",
+              "MIRROR",
+              "SOLIDIFY",
+              "SUBSURF"
+            ]
+          },
+          "copies": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 64
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "kind",
+          "copies"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_modifier",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "kind": "BEVEL",
+        "copies": 4
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_mesh_edit",
+      "description": "Change the edit mode selection or mesh. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "enter",
+              "exit",
+              "all",
+              "split",
+              "normals",
+              "unwrap"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_mesh_edit",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "kind": "enter"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_world",
+      "description": "Set background color in a copy of the world. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "r": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "b": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "strength",
+          "r",
+          "g",
+          "b"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_world",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "strength": 1,
+        "r": 0.05,
+        "g": 0.2,
+        "b": 0.65
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_camera_set",
+      "description": "Set lens (mm) and focus distance (m) or create a camera framing the selection. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "create": {
+            "type": "boolean"
+          },
+          "lens": {
+            "type": "number",
+            "minimum": 8,
+            "maximum": 300
+          },
+          "focus": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "create",
+          "lens",
+          "focus"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_camera_set",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "create": false,
+        "lens": 50,
+        "focus": 4
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_camera_path",
+      "description": "Dolly towards the subject without overwriting camera keys. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "seconds"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_camera_path",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "seconds": 3
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_timeline_set",
+      "description": "Set range and integer frame rate. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048574
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048574
+          },
+          "fps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "first",
+          "last",
+          "fps"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_timeline_set",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "first": 1,
+        "last": 12,
+        "fps": 24
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_shot_markers",
+      "description": "Add shot markers at distinct unoccupied frames. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "frames": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1048574
+            }
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "frames"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_shot_markers",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "frames": [
+          1,
+          97
+        ]
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_keyframes",
+      "description": "Insert transform keys at the current frame. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_keyframes",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_animation_curves",
+      "description": "Change interpolation on the active object at the current frame. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LINEAR",
+              "BEZIER",
+              "CONSTANT"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_animation_curves",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "kind": "LINEAR"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_shape_key",
+      "description": "Key an existing non-basis shape by index. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "index",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_shape_key",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "index": 1,
+        "value": 1
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_bone_pose",
+      "description": "Key a local pose bone by index with an XYZ Euler rotation in degrees. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4095
+          },
+          "x": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "y": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "z": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "index",
+          "x",
+          "y",
+          "z"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_bone_pose",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "index": 0,
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_render_configure",
+      "description": "Apply a registered render engine and sample count. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "CYCLES",
+              "BLENDER_EEVEE",
+              "BLENDER_WORKBENCH"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "engine",
+          "samples"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_render_configure",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "engine": "CYCLES",
+        "samples": 1
+      }
+    }
+  },
+  {
+    "scope": "save",
+    "definition": {
+      "name": "madar_project_save_copy",
+      "description": "Save a new .blend alongside this project. Never overwrite. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 48,
+            "minLength": 1,
+            "pattern": "^[\\w -]{1,48}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_project_save_copy",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "title": "Review202"
+      }
+    }
+  },
+  {
+    "scope": "export",
+    "definition": {
+      "name": "madar_project_export",
+      "description": "Build a local ZIP. No project bytes are sent. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_project_export",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "preview",
+    "definition": {
+      "name": "madar_plan_preview",
+      "description": "Review 1–3 unique actions. Warm W, dolly seconds, roughness %. Two CPU preview frames. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "warm",
+                    "dolly",
+                    "roughness"
+                  ]
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2000
+                }
+              },
+              "required": [
+                "action",
+                "amount"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_plan_preview",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "steps": [
+          {
+            "action": "warm",
+            "amount": 350
+          },
+          {
+            "action": "dolly",
+            "amount": 3
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_plan_apply",
+      "description": "Commit an approved, unchanged plan once. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "plan"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_plan_apply",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "plan": "33333333333333333333333333333333"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_undo",
+      "description": "Undo last Blender operation. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_undo",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_redo",
+      "description": "Redo last Blender operation. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_redo",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_casablanca_layout",
+      "description": "Build a 30 second proxy animation on a fresh factory scene only. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_casablanca_layout",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_frame_set",
+      "description": "Seek to an existing frame. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "frame": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048574
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "frame"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_frame_set",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "frame": 1
+      }
+    }
+  },
+  {
+    "scope": "render",
+    "definition": {
+      "name": "madar_render_start",
+      "description": "Queue up to 120 local frames, Cycles CPU. Width 320/480/720/1080 px. No image sharing. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048574
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048574
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 1080,
+            "enum": [
+              320,
+              480,
+              720,
+              1080
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "first",
+          "last",
+          "width",
+          "samples"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_render_start",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "first": 1,
+        "last": 12,
+        "width": 320,
+        "samples": 1
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_job_status",
+      "description": "Read the progress of your own render only. Completed frame numbers, not files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_job_status",
+      "arguments": {
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "render",
+    "definition": {
+      "name": "madar_job_cancel",
+      "description": "Pause only your own job after the current frame. Keep completed frames. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_job_cancel",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "render",
+    "definition": {
+      "name": "madar_job_resume",
+      "description": "Recheck your completed PNGs and resume missing frames in the same scene. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_job_resume",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_models_list",
+      "description": "Supported local model formats. Does not download or activate anything.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_models_list",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_ai_suggest",
+      "description": "Suggest a bounded review template without loading a model.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "enum": [
+              "warm",
+              "dolly",
+              "warm_dolly",
+              "tile"
+            ]
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_ai_suggest",
+      "arguments": {
+        "goal": "warm"
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_comfy_capabilities",
+      "description": "MCP exposes only the offline, no-model studio subset. Server selection stays on the phone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_capabilities",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_comfy_workflows",
+      "description": "Reviewed local workflows and graph fingerprints.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_workflows",
+      "arguments": {}
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_comfy_validate",
+      "description": "Check a local template fingerprint and a recent preview reference.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": [
+              "pass"
+            ]
+          },
+          "graph": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "asset": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^madar://preview/[a-fA-F0-9-]{32,36}$"
+          }
+        },
+        "required": [
+          "template",
+          "graph",
+          "asset"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_validate",
+      "arguments": {
+        "template": "pass",
+        "graph": "4444444444444444444444444444444444444444444444444444444444444444",
+        "asset": "madar://preview/22222222222222222222222222222222"
+      }
+    }
+  },
+  {
+    "scope": "studio",
+    "definition": {
+      "name": "madar_comfy_submit",
+      "description": "Save an approved preview via local LoadImage → SaveImage. No network, no generation charge. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "pass"
+            ]
+          },
+          "graph": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "asset": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^madar://preview/[a-fA-F0-9-]{32,36}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "template",
+          "graph",
+          "asset"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_submit",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "template": "pass",
+        "graph": "4444444444444444444444444444444444444444444444444444444444444444",
+        "asset": "madar://preview/22222222222222222222222222222222"
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_comfy_status",
+      "description": "Status of a local studio job for this client and scene.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_status",
+      "arguments": {
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "studio",
+    "definition": {
+      "name": "madar_comfy_cancel",
+      "description": "Cancel only a pending local studio job. Completed assets remain unchanged. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_cancel",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "read",
+    "definition": {
+      "name": "madar_comfy_results",
+      "description": "Local result reference and checksum. Does not send the image.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_results",
+      "arguments": {
+        "job": "11111111111111111111111111111111"
+      }
+    }
+  },
+  {
+    "scope": "edit",
+    "definition": {
+      "name": "madar_comfy_apply",
+      "description": "Apply only an approved studio image as sRGB base color on a material copy. Get target from madar_scene_get. Reuse operationID only for identical retries. Phone confirmation required.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "operationID": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]{8,64}$"
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "asset": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "target",
+          "operationID",
+          "job",
+          "asset"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "example": {
+      "name": "madar_comfy_apply",
+      "arguments": {
+        "target": "00000000000000000000000000000000",
+        "operationID": "example_202",
+        "job": "11111111111111111111111111111111",
+        "asset": "22222222222222222222222222222222"
+      }
+    }
+  }
+]

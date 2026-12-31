@@ -37,6 +37,9 @@ def forward(msg,client='test',allow=True):
         else:body['result']['content'].append(dict(type='image',mimeType='image/png',data=b))
     return body
 class TestServer(http.server.BaseHTTPRequestHandler):
+    def handle(self):
+        try: super().handle()
+        except (BrokenPipeError, ConnectionResetError): pass # expected disconnect on rejected peer pin
     def log_message(self,*a): pass
     def do_GET(self):self.send_error(405)
     do_DELETE=do_GET
@@ -108,7 +111,24 @@ async def exercise(client):
         return await use(tool,a)
     first=await state()
     print('MCP_LIST_PASS',len(names),first,flush=True)
-    image_check((await edit('preview')).content[1],'preview.png')
+    preview=await edit('preview')
+    image_check(preview.content[1],'preview.png')
+    assert (await use('comfy_capabilities')).structuredContent['externalSubmission'] is False
+    workflow=(await use('comfy_workflows')).structuredContent['workflows'][0]
+    spec=dict(template='pass',graph=workflow['graph'],asset=preview.structuredContent['previews'][0])
+    assert (await use('comfy_validate',spec)).structuredContent['valid']
+    other=(await edit('comfy_submit',**spec)).structuredContent['job']
+    assert (await edit('comfy_cancel',job=other)).structuredContent['status']=='cancelled'
+    job=(await edit('comfy_submit',**spec)).structuredContent['job']
+    for _ in range(25):
+        await asyncio.sleep(.15)
+        if (await use('comfy_status',dict(job=job))).structuredContent['status']=='complete':break
+    result=(await use('comfy_results',dict(job=job))).structuredContent
+    assert result['sha256']==hashlib.sha256((home/'preview.png').read_bytes()).hexdigest()
+    await edit('comfy_apply',job=job,asset=result['asset'])
+    await edit('undo')
+    print('MCP_STUDIO_PASS_CANCEL_APPLY_UNDO_PASS',flush=True)
+    first=await state()
     before=call(op='inspect')['counts']
     a=dict(target=first['target'],operationID=secrets.token_hex(10),kind='POINT',watts=350)
     one=await use('light_set',a)

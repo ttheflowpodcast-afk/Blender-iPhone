@@ -248,7 +248,7 @@ def apply(session,ctx,key,a):
         return
     elif key=='casablanca_layout':
         from .casablanca import layout
-        require(not session.dirty and session.path and len(s.objects)==3 and set(s.objects.keys())=={'Camera','Cube','Light'},'conflict')
+        require(getattr(session,'fresh',None)==(session.epoch,session.mutation) and not session.dirty and session.path and len(s.objects)==3 and set(s.objects.keys())=={'Camera','Cube','Light'},'conflict')
         checkpoint(session)
         layout(ctx)
     else: raise ValueError('unsupported')

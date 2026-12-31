@@ -1,0 +1,19 @@
+# Private, single-user LAN only. Supply a trusted certificate and secret from the environment.
+https://{$MADAR_LAN_HOST} {
+    bind {$MADAR_LAN_IP}
+    tls {$MADAR_CERT} {$MADAR_KEY}
+    request_body {
+        max_size 14MB
+    }
+    @allowed {
+        header Authorization "Bearer {$MADAR_COMFY_TOKEN}"
+        path /system_stats /object_info /upload/image /upload/mask /ws /prompt /history/* /view /queue
+        method GET POST
+    }
+    handle @allowed {
+        reverse_proxy 127.0.0.1:8188 {
+            header_up -Authorization
+        }
+    }
+    respond 403
+}

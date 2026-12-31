@@ -45,6 +45,8 @@ struct SceneTarget: Equatable {
   @Published var target: SceneTarget?
   @Published var outcome: LocalPrediction?
   @Published var showing = false
+  @Published var studio = false
+  @Published var matches = [MatchResult]()
   private var task: URLSessionDownloadTask?
   @Published private var work: Task<Void, Never>?
   private var generation = UUID()
@@ -70,6 +72,7 @@ struct SceneTarget: Equatable {
   }
   func reset() {
     outcome = nil
+    matches = []
     reference = nil
     target = nil
     selected = nil
@@ -231,6 +234,7 @@ struct SceneTarget: Equatable {
         records[e.id] = disk.versions(e)
         outcome = nil
         if !rollback {
+          if e.task == "search" { clearIndex(e) }
           clearPending(e)
           for setting in ComputeChoice.allCases {
             try? FileManager.default.removeItem(at: profile(e, setting: setting))
@@ -247,6 +251,7 @@ struct SceneTarget: Equatable {
     generation = UUID()
     let token = generation
     outcome = nil
+    matches = []
     reference = nil
     Task {
       do {
@@ -254,6 +259,31 @@ struct SceneTarget: Equatable {
         guard generation == token, session.state.map(SceneTarget.init) == mark else { return }
         reference = photo
         target = mark
+      } catch { fail(error) }
+    }
+  }
+  func clearIndex(_ e: CatalogModel) {
+    matches = []
+    let url = disk.file(e.id + ".vectors")
+    if FileManager.default.fileExists(atPath: url.path) {
+      do { try FileManager.default.removeItem(at: url) } catch { fail(error) }
+    }
+  }
+  func search(_ e: CatalogModel, files: [URL]) {
+    guard !locked, let image = reference else { return }
+    current = e.id
+    matches = []
+    status = "Processing"
+    let token = generation
+    work = Task {
+      defer {
+        current = nil
+        work = nil
+      }
+      do {
+        let ranked = try await engine.similar(e, photo: image, files: files, policy: effective(e))
+        try Task.checkCancellation()
+        if token == generation, reference === image { matches = ranked }
       } catch { fail(error) }
     }
   }
@@ -342,6 +372,16 @@ struct SceneTarget: Equatable {
         showing = false
         feedback(.success)
       } catch { fail(error) }
+    }
+  }
+  func reserve(_ id: String) async throws {
+    guard !locked else { throw Failure(error: "busy") }
+    current = id
+    status = "Processing"
+    await engine.release()
+    if Task.isCancelled {
+      current = nil
+      throw CancellationError()
     }
   }
   func trim() { if work == nil { Task { await engine.release() } } }

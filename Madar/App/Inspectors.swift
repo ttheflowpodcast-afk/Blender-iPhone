@@ -174,6 +174,7 @@ struct MaterialsPanel: View {
   @State private var draft: Color?
   var body: some View {
     IntelligenceButton()
+    StudioButton()
     if scene.kind != "MESH" {
       Text("Select a mesh")
     } else {

@@ -66,6 +66,15 @@ class Gateway:
         self.writes={}
         self.tickets={}
         self.previews={}
+        self.jobs={}
+        from .studio import Studio
+        self.studio=Studio()
+
+    def frame(self,ctx,sess,c):
+        run=self.jobs.get(c.get('job'))
+        require(run and run.client==c.get('client') and self.target(ctx,sess)==run.target,'stale')
+        data=run.step(ctx.scene)
+        return dict(rpc=json.dumps(data))
     def target(self,ctx,sess):
         return digest([self.nonce,str(sess.path),sess.epoch,sess.mutation,ctx.scene.frame_current,
             ctx.mode,ctx.active_object.session_uid if ctx.active_object else -1,
@@ -84,6 +93,13 @@ class Gateway:
         client=c['client']
         if c.get('revoke'):
             self.clients.pop(client,None)
+            self.studio.revoke(client)
+            for k in list(self.writes):
+                if k[0]==client:del self.writes[k]
+            for jid,run in list(self.jobs.items()):
+                if run.client==client:
+                    self.jobs.pop(jid)
+                    if run.status=='queued': run.set_state('paused')
             for store in (self.tickets,self.plans):
                 for k,v in list(store.items()):
                     if v[1]==client: del store[k]
@@ -151,10 +167,17 @@ class Gateway:
             scope=REGISTRY.lookup(name,args)
             key=name[6:]
             opid=(client,sess.epoch,args.get('operationID'))
+            if key.startswith('job_'):
+                job=self.jobs.get(args['job'])
+                require(job and job.client==client and job.target==target,'stale')
+                if key=='job_status':return response(tool(job.snapshot()))
             if key=='operation_status':
                 record=self.writes.get(opid)
                 return response(tool(dict(state=record[1] if record else 'unknown')))
-            if scope=='read': return response(tool(read(ctx,sess,key,args,target)))
+            if scope=='read':
+                if key.startswith('comfy_') or key in ('models_list','ai_suggest'):
+                    return response(tool(self.studio.execute(key,args,client,target,self.previews,sess,ctx)))
+                return response(tool(read(ctx,sess,key,args,target)))
             require(sess.path and not sess.drag and not sess.tracking,'busy')
             fingerprint=digest([client,name,args])
             if opid in self.writes:
@@ -164,10 +187,17 @@ class Gateway:
                 return response(tool(saved))
             require(args['target']==target,'stale')
             review=dict(tool=name,arguments=args)
+            if key.startswith('comfy_'):
+                self.studio.check(key,args,client,target,self.previews)
+                review['location']='Local only. No upload. No charge.'
             if key=='plan_apply':
                 _,owner,stamp,steps=self.plans.get(args['plan'],(0,None,None,None))
                 require(owner==client and stamp==target,'stale')
                 review['actions']=steps
+            if key=='render_start':
+                require(0<=args['last']-args['first']<120,'range')
+                review['cost']=dict(engine='Cycles CPU',frames=args['last']-args['first']+1,samples=args['samples'])
+            if key=='job_resume':review['cost']=job.snapshot()
             if key=='plan_preview': actions.plan_data(ctx,args['steps'])
             if not c.get('ticket'):
                 require(len(self.tickets)<12 and len(self.writes)<1024,'limit')
@@ -178,7 +208,19 @@ class Gateway:
             require(item and item[1:]==(client,fingerprint,target),'stale')
             self.writes[opid]=(fingerprint,'uncertain',None)
             files=[]; data={}
-            if key=='preview': files=[actions.preview(ctx.scene)]
+            if key.startswith('comfy_'):
+                data=self.studio.execute(key,args,client,target,self.previews,sess,ctx)
+            elif key=='render_start':
+                from .jobs import FrameRun
+                require(len(self.jobs)<16,'limit')
+                run=FrameRun(ctx.scene,client,target,args)
+                self.jobs[run.id]=run
+                data=run.snapshot()
+            elif key in ('job_cancel','job_resume'):
+                if key=='job_resume':job.resume()
+                elif job.status!='complete':job.set_state('paused')
+                data=job.snapshot()
+            elif key=='preview': files=[actions.preview(ctx.scene)]
             elif key=='plan_preview':
                 require(len(self.plans)<8,'limit')
                 data,files=actions.plan(ctx,args['steps'],True)

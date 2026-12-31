@@ -15,7 +15,7 @@ def batch(photo,size):
 
 def fastvit(archive,photo):
     with zipfile.ZipFile(archive) as z:
-        prefix='FastViTT8F16.mlpackage/Data/com.apple.CoreML/'
+        prefix=archive.stem+'/Data/com.apple.CoreML/'
         m=Model_pb2.Model.FromString(z.read(prefix+'model.mlmodel'))
         weights=z.read(prefix+'weights/weight.bin')
     f=m.mlProgram.functions['main']
@@ -43,7 +43,9 @@ def fastvit(archive,photo):
         if kind!='const':
             assert tuple(result.shape)==shape(op.outputs[0].type),(kind,result.shape)
         env[op.outputs[0].name]=result
-    raise AssertionError('Missing classifier')
+    vector=env['imageFeatures'].flatten()
+    assert len(vector)==768 and torch.isfinite(vector).all() and vector.norm()>0
+    return F.normalize(vector,dim=0)
 
 def coeff(weight):
     if weight.float16Value:
@@ -98,6 +100,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('cache',type=Path)
     p.add_argument('photo',type=Path)
+    p.add_argument('--other',type=Path)
     args=p.parse_args()
     torch.set_num_threads(3)
     for row in json.loads(Path('Madar/Resources/Models.json').read_text()):
@@ -105,4 +108,17 @@ if __name__=='__main__':
         path=args.cache/Path(row['sourceURL']).name
         assert hashlib.sha256(path.read_bytes()).hexdigest()==row['sha256']
         with torch.inference_mode():
+            if row['task']=='search' and args.other:
+                import tempfile
+                from PIL import ImageEnhance
+                ref=fastvit(path,args.photo)
+                second=fastvit(path,args.other)
+                photo=Image.open(args.photo).convert('RGB')
+                with tempfile.TemporaryDirectory() as root:
+                    for variation in [ImageOps.crop(photo,30), ImageEnhance.Brightness(photo).enhance(1.2)]:
+                        query=Path(root)/'query.png'
+                        variation.save(query)
+                        v=fastvit(path,query)
+                        assert v@ref > v@second
+                        print('SIMILARITY_PASS',float(v@ref),float(v@second))
             (segment if row['task']=='mask' else fastvit)(path,args.photo)

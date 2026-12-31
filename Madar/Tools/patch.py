@@ -48,8 +48,10 @@ if(WITH_APPLE_CROSSPLATFORM)
 endif()''')
 plist=plistlib.loads((app/'Info.plist').read_bytes())
 plist.update(CFBundleName='Madar',CFBundleDisplayName='Madar',CFBundleIdentifier='org.madar.editor',
-             CFBundleShortVersionString='2.0.1',CFBundleVersion='201',
+             CFBundleShortVersionString='2.0.2',CFBundleVersion='202',
              NSCameraUsageDescription='Track your iPhone to position a virtual camera. No camera images are saved.',
+             NSLocalNetworkUsageDescription='Connect to your paired computer or a server you choose.',
+             NSMicrophoneUsageDescription='Transcribe a voice command locally while you hold the microphone.',
              NSMotionUsageDescription='Use device orientation to aim your scene camera.',
              UIStatusBarHidden=False,UILaunchStoryboardName='Main',
              UISupportsDocumentBrowser=False,LSSupportsOpeningDocumentsInPlace=False,

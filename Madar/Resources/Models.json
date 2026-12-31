@@ -140,6 +140,74 @@
   },
   {
     "adapterVersion": 1,
+    "byteCount": 6032923,
+    "format": "mlpackage.zip",
+    "height": 256,
+    "id": "FastViTT8F16Headless",
+    "inputSpec": {
+      "name": "image",
+      "shortDescription": "Input image to be classified.",
+      "type": {
+        "imageType": {
+          "colorSpace": "RGB",
+          "height": "256",
+          "width": "256"
+        }
+      }
+    },
+    "labels": [],
+    "license": "Apple ML-FastViT",
+    "licenseURL": "https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE",
+    "minOS": 17,
+    "notice": "Custom Apple License, please see: https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE",
+    "output": "imageFeatures",
+    "outputSpec": [
+      {
+        "name": "imageFeatures",
+        "type": {
+          "multiArrayType": {
+            "dataType": "FLOAT32",
+            "shape": [
+              "768"
+            ]
+          }
+        }
+      }
+    ],
+    "parts": [
+      {
+        "expanded": 617,
+        "length": 253,
+        "method": 8,
+        "name": "Manifest.json",
+        "offset": 525,
+        "sha256": "4ce839b343b7b261d44b4611fe73c62c1f739934307b4729af8fc81b7ebcf9c1"
+      },
+      {
+        "expanded": 74451,
+        "length": 9799,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/model.mlmodel",
+        "offset": 2325,
+        "sha256": "aa2b0df5135e52f8ebc74b2976d6218972363bc2a8b7b45598afb09b1917013c"
+      },
+      {
+        "expanded": 6454080,
+        "length": 6018148,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/weights/weight.bin",
+        "offset": 12558,
+        "sha256": "fe066bcf9fc4db3d32ef52c6c03311b0797668e4904baf165a65bcec648dfd99"
+      }
+    ],
+    "sha256": "cd669710c737dab9749a7eecdd0567abd0fef5f4f37f3dccd30c718b5bc0bb87",
+    "sourceURL": "https://ml-assets.apple.com/coreml/models/Image/ImageClassification/FastViT/FastViTT8F16Headless.mlpackage.zip",
+    "task": "search",
+    "version": "1.0",
+    "width": 256
+  },
+  {
+    "adapterVersion": 1,
     "byteCount": 4342971,
     "format": "mlmodel",
     "height": 513,

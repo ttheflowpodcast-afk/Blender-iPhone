@@ -77,6 +77,10 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   private var waiting = [(Request, (Result<Snapshot, Error>) -> Void)]()
   private var active = false
   private var booted = false
+  var availableForPeer: Bool {
+    !active && waiting.isEmpty && !playing && !busy && !importing && !pendingSave
+      && panel != .camera && models?.locked != true
+  }
 
   func start() {
     guard !booted else { return }
@@ -377,6 +381,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 struct MadarRoot: View {
   @StateObject private var session = SessionModel()
   @StateObject private var models = ModelCenter()
+  @StateObject private var connections = ConnectionCenter()
   @Environment(\.scenePhase) private var phase
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
@@ -405,18 +410,31 @@ struct MadarRoot: View {
           .accessibilityIdentifier("madar.progress")
       }
     }
-    .sheet(isPresented: $models.showing) {
+    .sheet(isPresented: $models.showing, onDismiss: { models.studio = false }) {
       IntelligenceView().environmentObject(models).environmentObject(session)
+        .environmentObject(connections).modifier(ConsentBanner(manager: connections))
+        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
     .environmentObject(models)
     .environmentObject(session)
-    .onChange(of: session.state?.rev) { _, _ in models.reset() }
+    .environmentObject(connections)
+    .modifier(ConsentBanner(manager: connections, presented: !models.showing))
+    .onChange(of: session.state?.rev) { _, _ in
+      models.reset()
+      connections.stop()
+    }
+    .onChange(of: session.editing) { _, editing in if !editing { connections.stop() } }
+    .onReceive(
+      NotificationCenter.default.publisher(
+        for: UIApplication.protectedDataWillBecomeUnavailableNotification)
+    ) { _ in connections.stop() }
     .onReceive(
       NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
     ) { _ in models.trim() }
     .animation(reduced ? nil : .easeOut(duration: 0.2), value: session.editing)
     .task {
       session.models = models
+      connections.session = session
       session.start()
     }
     .task(id: session.editing) {
@@ -433,6 +451,7 @@ struct MadarRoot: View {
         models.trim()
       }
       if newValue != .active {
+        connections.stop()
         session.playing = false
         if session.editing && session.state?.dirty == true && !session.busy
           && session.panel != .camera

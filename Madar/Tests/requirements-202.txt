@@ -1,0 +1,6 @@
+# Linux test harness only. The application does not install a Python SDK.
+mcp==1.29.0
+httpx==0.28.1
+pillow==13.0.0
+websockets==16.0
+numpy==2.3.5

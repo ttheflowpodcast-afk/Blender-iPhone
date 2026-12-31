@@ -25,7 +25,13 @@ if [[ "$mode" == simulator* ]]; then
   destination='generic/platform=iOS Simulator'
 fi
 sdkpath=$(xcrun --sdk "$sdk" --show-sdk-path)
-xcrun --sdk "$sdk" swiftc -typecheck -swift-version 5 -target "$arch-apple-ios26.0$suffix" -sdk "$sdkpath" -import-objc-header native/Studio.h Madar/App/*.swift
+export MADAR_RUNTIME="$PWD/build/kit/runtime"
+extras=(-I "$MADAR_RUNTIME/empty")
+if [[ "$sdk" == iphoneos ]]; then
+  bash Madar/Tools/runtime-build.sh build
+  extras=(-I "$MADAR_RUNTIME" -D MADAR_QWEN)
+fi
+xcrun --sdk "$sdk" swiftc -typecheck "${extras[@]}" -swift-version 5 -target "$arch-apple-ios26.0$suffix" -sdk "$sdkpath" -import-objc-header native/Studio.h Madar/App/*.swift
 if [[ "$mode" == check || "$mode" == simulator-check ]]; then exit 0; fi
 src="$PWD/vendor/madar-$sdk/phone52"
 build="$PWD/build/madar-$sdk-$arch"

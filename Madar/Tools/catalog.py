@@ -17,6 +17,9 @@ ENTRIES=[
  ('tags','ImageClassification/FastViT/FastViTT8F16.mlpackage.zip',
   'Apple ML-FastViT','https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE',
   '156df7e15dd384af30727f1eee4982602924b7e8ae37a65cefa1cfb325261508',256,256,'classLabel'),
+ ('search','ImageClassification/FastViT/FastViTT8F16Headless.mlpackage.zip',
+  'Apple ML-FastViT','https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE',
+  'cd669710c737dab9749a7eecdd0567abd0fef5f4f37f3dccd30c718b5bc0bb87',256,256,'imageFeatures'),
  ('mask','ImageSegmentation/DeepLabV3/DeepLabV3FP16.mlmodel',
   'TensorFlow · Apache-2.0','https://github.com/tensorflow/tensorflow/blob/master/LICENSE',
   '6c2c8cbe1c2d765f231408458b8c273976039ae04a05b112d748fc21cb3bfe95',513,513,'semanticPredictions')]
@@ -75,6 +78,8 @@ def inspect(cache,entry):
         assert typ.imageType.colorSpace==40 and (typ.imageType.width,typ.imageType.height)==(w,h)
     if task=='tags':
         assert d.predictedFeatureName==out and d.predictedProbabilitiesName=='classLabel_probs'
+    if task=='search':
+        assert list(typ.multiArrayType.shape)==[768] and typ.multiArrayType.dataType==65568
     if task=='mask':
         assert list(typ.multiArrayType.shape)==[513,513] and typ.multiArrayType.dataType==131104
         labels=json.loads(d.metadata.userDefined['com.apple.coreml.model.preview.params'])['labels']

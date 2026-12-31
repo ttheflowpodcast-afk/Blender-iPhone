@@ -1,4 +1,4 @@
-# Madar 2.0.1 (201) · iPhone development build
+# Madar 2.0.2 (202) · iPhone development build
 
 Madar is an independent, modified distribution. Blender Foundation does not sponsor or endorse it. Blender is copyright its contributors. Preserve all upstream notices and licenses. See the accompanying GNU GPL texts and individual SPDX statements.
 
@@ -11,3 +11,5 @@ The bundled Blender 5.2.0 iOS port comes from ReiAyanami0/Blender-IOS. The mobil
 * [iOS library tree](https://projects.blender.org/blender/lib-ios_arm64/src/commit/393201c7c8525941553f6a96e19b909d6b3bfc4f)
 
 Use the exact archives pinned in Engine.json. The corresponding tools, library pins and changes are in Madar/Engine.lock.json, Madar/Kit, Madar/Engine, Madar/App and native. Read the documentation before installing. Back up project files. The app requires local signing including its framework and bundled libraries.
+
+Development 202 links the MIT-licensed llama.cpp b13854 iOS framework and builds ArgmaxCore and WhisperKit from Argmax OSS Swift 1.2.0 with remote tokenizer fallback disabled. See llama-LICENSE.txt and Whisper-LICENSE.txt. Downloaded model weights are never bundled. Each optional model has separate terms in the local catalog.

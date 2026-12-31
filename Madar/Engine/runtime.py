@@ -62,6 +62,8 @@ def tick():
             if pending is None:
                 item=bridge.receive()
                 if not item:
+                    if not session.drag and not session.tracking:
+                        session.gateway.studio.pump(session,ctx,session.gateway.target)
                     return .016
                 token,raw=item
                 pending=(token,{})

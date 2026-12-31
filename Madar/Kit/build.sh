@@ -5,6 +5,8 @@ out="$PWD/build/kit"
 mkdir -p "$out"/{MadarKit.framework,assets,App.xcassets/AppIcon.appiconset}
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
 export SDKROOT="$sdk"
+bash Madar/Tools/runtime-build.sh build
+runtime="$out/runtime"
 triple=arm64-apple-ios26.0
 xcrun clang++ -target "$triple" -isysroot "$sdk" -std=c++17 -Os -c Madar/Kit/Exchange.cc -o "$out/Exchange.o"
 xcrun clang -target "$triple" -isysroot "$sdk" -Os -c Madar/Kit/DisabledFilter.c -o "$out/DisabledFilter.o"
@@ -13,7 +15,10 @@ xcrun swiftc -parse-as-library -swift-version 5 -target "$triple" -sdk "$sdk" \
   -import-objc-header native/Studio.h -module-name MadarKit -emit-library \
   -Xlinker -install_name -Xlinker @rpath/MadarKit.framework/MadarKit \
   -Xlinker -compatibility_version -Xlinker 2.0.0 -Xlinker -current_version -Xlinker 2.3.3 \
-  -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize \
+  -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize -D MADAR_QWEN -I "$runtime" -L "$runtime" -lWhisperKit -lArgmaxCore \
+  "$runtime/Qwen.o" -F "$runtime" -framework llama -framework Metal -framework Accelerate \
+  -framework Network -framework Security -framework CoreImage -framework CryptoKit \
+  -Xlinker -rpath -Xlinker @executable_path/Frameworks \
   Madar/App/*.swift Madar/Kit/Mount.swift "$out/Exchange.o" "$out/DisabledFilter.o" -o "$kit"
 xcrun vtool -show-build "$kit"
 xcrun otool -L "$kit"

@@ -19,8 +19,10 @@ BASE='Payload/Madar.app/'
 ORIGIN='Payload/Blender.app/'
 START='Assets/5.2/scripts/startup/madar/'
 KIT_ID='org.madar.editor.MadarKit'
-VERSION='2.0.1'
-BUILD='201'
+VERSION='2.0.2'
+BUILD='202'
+LLAMA='Frameworks/llama.framework/llama'
+LLAMA_SHA='e5350401f542a881ede8287559f0d6e97f85e8b255fc0c69a445d5aa7dba8301'
 
 def commands(data,kind):
     magic,cpu,_,filetype,count,total,_,_=struct.unpack_from('<8I',data)
@@ -67,7 +69,9 @@ def payload(info,icon):
                 UISupportsDocumentBrowser=False,LSSupportsOpeningDocumentsInPlace=False,
                 UIStatusBarHidden=False,UIFileSharingEnabled=True,
                 NSCameraUsageDescription='Track your phone to move the virtual camera. No camera images are saved.',
-                NSMotionUsageDescription='Use device orientation to aim your scene camera.')
+                NSLocalNetworkUsageDescription='Connect to your paired computer or a server you choose.',
+             NSMicrophoneUsageDescription='Transcribe a voice command locally while you hold the microphone.',
+             NSMotionUsageDescription='Use device orientation to aim your scene camera.')
     for key in ['CFBundleDocumentTypes','CFBundleIconName','CFBundleIcons','CFBundleIcons~ipad',
                 'CFBundleIconFiles','com.apple.developer.kernel.increased-memory-limit']:
         info.pop(key,None)
@@ -82,6 +86,7 @@ def verify(path):
     with zipfile.ZipFile(path) as z:
         p=plistlib.loads(z.read(BASE+'Info.plist'))
         check(p['CFBundleVersion']==BUILD and p['CFBundleShortVersionString']==VERSION,'versions')
+        check(p.get('NSMicrophoneUsageDescription') and p.get('NSLocalNetworkUsageDescription'),'local permissions')
         check(p.get('NSMotionUsageDescription') and p.get('NSCameraUsageDescription'),'permissions')
         check(p['CFBundleExecutable']=='Blender' and p['UIFileSharingEnabled'],'engine')
         check(p['CFBundleIcons']['CFBundlePrimaryIcon']['CFBundleIconName']=='AppIcon','icon')
@@ -93,7 +98,12 @@ def verify(path):
         check(LINK in deps and OLD not in deps,'native integration')
         requirements=set(deps)
         code=z.read(BASE+KIT)
-        commands(code,6)
+        check('@rpath/llama.framework/llama' in commands(code,6),'Qwen dependency')
+        check(b'_madar_qwen' in code and b'WhisperKit' in code,'native inference')
+        llama=z.read(BASE+LLAMA)
+        check(hashlib.sha256(llama).hexdigest()==LLAMA_SHA,'llama SHA')
+        check(all(d.startswith(('/usr/lib/','/System/Library/')) for d in commands(llama,6)),'unexpected llama dependency')
+        check(plistlib.loads(z.read(BASE+'Frameworks/llama.framework/Info.plist'))['CFBundleExecutable']=='llama','llama identity')
         for sym in ('_MadarAttach','_madar_install','_madar_next','_madar_finish','_studio_send','_studio_read'):
             check(sym.encode() in code,sym)
         for name in z.namelist():
@@ -105,11 +115,12 @@ def verify(path):
                 if name==BASE+KIT:
                     check(any('CoreML.framework' in d for d in deps),'Core ML system framework')
         for dep in requirements:
+            if dep=='@rpath/llama.framework/llama':continue
             if dep.startswith('@rpath/') and not dep.startswith('@rpath/libswift'):
                 check(BASE+'Assets/lib/'+dep.split('/',1)[1] in z.namelist(),dep)
         for name,data in files():
             check(z.read(BASE+START+name)==data,name)
-        for item in ('Kora.blend','Kora.png','Models.json'):
+        for item in ('Kora.blend','Kora.png','Models.json','Workflows.json','RuntimeModels.json','PrivacyInfo.xcprivacy'):
             check(z.read(BASE+item)==(Path('Madar/Resources')/item).read_bytes(),item)
         check(plistlib.loads(z.read(BASE+'Frameworks/MadarKit.framework/Info.plist'))['CFBundleIdentifier']==KIT_ID,'framework identity')
     print('MADAR_KIT_IPA_PASS',digest(path),path.stat().st_size)
@@ -150,13 +161,19 @@ def build(src,out):
             z.writestr(BASE+'Info.plist',info)
             z.write(engine,BASE+'Blender')
             z.write(binary,BASE+KIT)
+            fw=kit/'runtime/llama.framework'
+            check(digest(fw/'llama')==LLAMA_SHA,'unverified framework')
+            for file in ['Info.plist','llama']:
+                z.write(fw/file,BASE+'Frameworks/llama.framework/'+file)
+            for license in ['Whisper-LICENSE.txt','llama-LICENSE.txt']:
+                z.write(Path('Madar/Kit')/license,BASE+license)
             z.writestr(BASE+'Frameworks/MadarKit.framework/Info.plist',plistlib.dumps(kitinfo))
             for p in assets.rglob('*'):
                 if p.is_file():
                     z.write(p,BASE+p.relative_to(assets).as_posix())
             for file,data in files():
                 z.writestr(BASE+START+file,data)
-            for item in ['Kora.blend','Kora.png','Models.json']:
+            for item in ['Kora.blend','Kora.png','Models.json','Workflows.json','RuntimeModels.json','PrivacyInfo.xcprivacy']:
                 z.write(Path('Madar/Resources')/item,BASE+item)
             z.write('docs/GPL-3.0.txt',BASE+'GPL-3.0.txt')
             z.write('COPYING',BASE+'COPYING')

@@ -41,7 +41,8 @@ def audit(path):
         check(info['UIDeviceFamily']==[1] and info['MinimumOSVersion'].startswith('26.'),'target')
         with z.open(base+info['CFBundleExecutable']) as f:
             device(f)
-        check(z.read(base+'Models.json')==(Path(__file__).resolve().parents[1]/'Resources'/'Models.json').read_bytes(),'catalog')
+        for asset in ['Models.json','RuntimeModels.json','Workflows.json','PrivacyInfo.xcprivacy']:
+            check(z.read(base+asset)==(Path(__file__).resolve().parents[1]/'Resources'/asset).read_bytes(),asset)
         for name in ['Kora.blend','Kora.png','ar.lproj/Localizable.strings','Assets/5.2/scripts/startup/madar/runtime.py',
                      'Assets/5.2/python/lib/python3.11/encodings/__init__.py','Assets/5.2/datafiles/startup.blend']:
             check(z.getinfo(base+name).file_size>0,name)

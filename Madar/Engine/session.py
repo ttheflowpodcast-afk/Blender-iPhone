@@ -118,6 +118,12 @@ class Session:
             raise ValueError("busy")
         if self.drag and op not in ('change','commit','cancel'):
             raise ValueError("busy")
+        if op == 'pauseRemote':
+            run=self.gateway.jobs.get(cmd.get('job'))
+            if run and run.client==cmd.get('client') and run.status=='queued':run.set_state('paused')
+            return {}
+        if op == 'remoteFrame':
+            return self.gateway.frame(ctx,self,cmd)
         if op == 'gateway':
             return self.gateway.command(ctx,self,cmd)
         if op in ('open','new','close'):
@@ -140,6 +146,7 @@ class Session:
                 finally:
                     self.dirty = False
             self.epoch += 1
+            self.fresh=(self.epoch,self.mutation) if op=='new' else None
             return {}
         if op == 'save':
             self.path = io.save_copy(self.path,cmd.get("name"),expected=self.identity)
@@ -322,6 +329,9 @@ class Session:
             result=proposal(ctx,cmd,self)
             if result is not None:
                 return result
+        elif op=='studioTexture':
+            from .derived import texture
+            texture(ctx,cmd,self)
         elif op=='dataMap':
             from .derived import apply_map
             apply_map(ctx,cmd,self)

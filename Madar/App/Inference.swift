@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreML
 import CoreVideo
+import CryptoKit
 import Darwin
 import Foundation
 import ImageIO
@@ -76,7 +77,9 @@ struct ModelReport: Codable, Sendable {
   let samples, peakBytes: Int
   let date: Date
   func qualifies(for entry: CatalogModel) -> Bool {
-    let tolerance = entry.task == "depth" ? 0.015 : (entry.task == "mask" ? 0.01 : 0.0)
+    let tolerance =
+      entry.task == "depth"
+      ? 0.015 : (entry.task == "mask" ? 0.01 : (entry.task == "search" ? 0.001 : 0.0))
     return model == entry.id && version == entry.version && os == Inference.system
       && hardware == Inference.machine && samples >= 20 && cpuDifference <= tolerance
       && medianMS > 0 && p95MS.isFinite && thermal == "0"
@@ -147,6 +150,10 @@ actor Inference {
       guard out.type == .string, outputs["classLabel_probs"]?.type == .dictionary else {
         throw Failure(error: "shape")
       }
+    case "search":
+      guard let c = out.multiArrayConstraint, c.dataType == .float32,
+        c.shape.map(\.intValue) == [768]
+      else { throw Failure(error: "shape") }
     case "mask":
       guard let c = out.multiArrayConstraint, c.dataType == .int32,
         c.shape.map(\.intValue) == [entry.height, entry.width]
@@ -258,6 +265,14 @@ actor Inference {
         for col in x..<x + w { values.append(Float(line[col])) }
       }
       guard values.allSatisfy(\.isFinite) else { throw Failure(error: "model") }
+    } else if e.task == "search" {
+      guard let v = value.multiArrayValue, v.count == 768, v.dataType == .float32 else {
+        throw Failure(error: "shape")
+      }
+      values = (0..<768).map { v[$0].floatValue }
+      let norm = values.reduce(Float.zero) { $0 + $1 * $1 }.squareRoot()
+      guard norm.isFinite, norm > 0 else { throw Failure(error: "model") }
+      values = values.map { $0 / norm }
     } else if e.task == "mask" {
       guard let grid = value.multiArrayValue, grid.shape.map(\.intValue) == [e.height, e.width],
         grid.dataType == .int32
@@ -414,5 +429,59 @@ actor Inference {
       loadMS: loadMS, medianMS: (times[9] + times[10]) / 2, p95MS: times[18], cpuDifference: error,
       samples: 20, peakBytes: Int(stats.ru_maxrss), date: Date())
     return (prediction, report)
+  }
+}
+
+struct MatchResult: Identifiable {
+  let id: Int, name: String, score: Float
+}
+extension Inference {
+  func similar(_ entry: CatalogModel, photo: CGImage, files: [URL], policy: ComputeChoice) throws
+    -> [MatchResult]
+  {
+    guard entry.task == "search", !files.isEmpty, files.count <= 100,
+      let item = disk.versions(entry).first, item.key == entry.key
+    else { throw Failure(error: "model") }
+    let model = try load(entry, at: disk.file(item.folder), policy: policy)
+    let query = try predict(entry, model: model, photo: photo).values
+    let dir = disk.file(entry.id + ".vectors").appendingPathComponent(entry.key)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    var matches = [MatchResult]()
+    for (id, url) in files.enumerated() {
+      try Task.checkCancellation()
+      let score: Float = try autoreleasepool {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+          (1...32 << 20).contains(size)
+        else { throw Failure(error: "size") }
+        let data = try Data(contentsOf: url)
+        guard data.count == size else { throw Failure(error: "provider") }
+        let key = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let file = dir.appendingPathComponent(key)
+        let v: [Float]
+        if let saved = try? Data(contentsOf: file),
+          let cached = try? JSONDecoder().decode([Float].self, from: saved),
+          cached.count == 768, abs(cached.reduce(Float.zero) { $0 + $1 * $1 } - 1) < 0.001
+        {
+          v = cached
+        } else {
+          guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = CGImageSourceCreateThumbnailAtIndex(
+              source, 0,
+              [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2048,
+              ] as CFDictionary)
+          else { throw Failure(error: "provider") }
+          v = try predict(entry, model: model, photo: image).values
+          try JSONEncoder().encode(v).write(to: file, options: .atomic)
+        }
+        return min(1, max(-1, zip(v, query).reduce(Float.zero) { $0 + $1.0 * $1.1 }))
+      }
+      matches.append(.init(id: id, name: url.lastPathComponent, score: score))
+    }
+    return matches.sorted { $0.score > $1.score }
   }
 }

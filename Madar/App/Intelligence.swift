@@ -3,22 +3,40 @@ import UniformTypeIdentifiers
 
 extension CatalogModel {
   var title: String {
-    tr(task == "depth" ? "Depth map" : task == "mask" ? "Class mask" : "Suggest tags")
+    tr(
+      task == "search"
+        ? "Find similar textures"
+        : task == "depth" ? "Depth map" : task == "mask" ? "Class mask" : "Suggest tags")
   }
   var symbol: String {
-    task == "depth" ? "square.3.layers.3d" : task == "mask" ? "person.crop.square" : "tag"
+    task == "search"
+      ? "photo.stack"
+      : task == "depth" ? "square.3.layers.3d" : task == "mask" ? "person.crop.square" : "tag"
   }
   var example: String {
     tr(
-      task == "depth"
-        ? "Relative depth, not metres"
-        : task == "mask" ? "Mask one of 21 classes" : "Five suggested labels")
+      task == "search"
+        ? "Visual similarity · selected images only"
+        : task == "depth"
+          ? "Relative depth, not metres"
+          : task == "mask" ? "Mask one of 21 classes" : "Five suggested labels")
   }
 }
 private func spaceLabel(_ bytes: Int) -> String {
   ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
 }
 
+struct StudioButton: View {
+  @EnvironmentObject var center: ModelCenter
+  @EnvironmentObject var session: SessionModel
+  var photo: CGImage? = nil
+  var body: some View {
+    Button("ComfyUI", systemImage: "point.3.connected.trianglepath.dotted") {
+      center.start(session.state, photo: photo)
+      center.studio = true
+    }
+  }
+}
 struct IntelligenceButton: View {
   @EnvironmentObject var center: ModelCenter
   @EnvironmentObject var session: SessionModel
@@ -40,6 +58,20 @@ struct IntelligenceView: View {
     NavigationStack {
       List {
         Section {
+          NavigationLink {
+            PairingView()
+          } label: {
+            Label("Connections", systemImage: "network")
+          }
+          if session.editing {
+            NavigationLink {
+              WorkflowStudio()
+            } label: {
+              Label("ComfyUI", systemImage: "point.3.connected.trianglepath.dotted")
+            }
+          }
+        }
+        Section {
           Button("Choose reference image", systemImage: "photo") { choose = true }
             .disabled(center.locked)
           if let photo = center.reference {
@@ -53,7 +85,7 @@ struct IntelligenceView: View {
         if session.editing, let scene = session.state, scene.mode == "OBJECT", !scene.active.isEmpty
         {
           NavigationLink {
-            LocalAssistant(scene: scene)
+            PlanAssistant()
           } label: {
             Label("Local assistant", systemImage: "text.bubble")
           }
@@ -99,6 +131,23 @@ struct IntelligenceView: View {
             }
           }
         }
+        Section("Optional models") {
+          ForEach(
+            RuntimeModel.all.filter { item in
+              (filter == 0 || (filter == 1 && item.ready))
+                && (search.isEmpty || item.title.localizedCaseInsensitiveContains(search))
+            }
+          ) { item in
+            NavigationLink {
+              RuntimeDetail(item: item)
+            } label: {
+              Label(
+                item.title,
+                systemImage: item.id == "whisper"
+                  ? "mic" : item.id == "x2" ? "viewfinder" : "bubble.left")
+            }
+          }
+        }
         Section {
           Toggle("Wi-Fi only", isOn: $center.wifi)
           Picker("Requested compute", selection: $center.policy) {
@@ -109,6 +158,8 @@ struct IntelligenceView: View {
           Text("Images stay here. Download only on request. Apple chooses the actual processor.")
         }.disabled(center.locked)
       }.navigationTitle("Intelligence")
+        .navigationDestination(isPresented: $center.studio) { WorkflowStudio() }
+        .onDisappear { if !center.showing { center.studio = false } }
         .searchable(text: $search, prompt: "Find models")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { dismiss() } } }
         .fileImporter(isPresented: $choose, allowedContentTypes: [.image]) { result in
@@ -132,6 +183,7 @@ struct ModelDetail: View {
   let entry: CatalogModel
   @State private var importing = false
   @State private var picking = false
+  @State private var candidates = false
   @State private var confirm = false
   @State private var deleting = false
   @State private var category = 0
@@ -177,14 +229,29 @@ struct ModelDetail: View {
           if item.system != Inference.system { Text("System changed. Retest or rebuild.") }
           if center.reference != nil {
             Button(entry.title, systemImage: entry.symbol) {
-              center.predict(entry, session: session)
+              if entry.task == "search" {
+                candidates = true
+              } else {
+                center.predict(entry, session: session)
+              }
             }
             .disabled(center.locked).accessibilityIdentifier("madar.runModel")
           }
           Button("Choose reference image", systemImage: "photo") { picking = true }.disabled(
             center.locked)
         }
-        if let prediction { results(prediction) }
+        if entry.task == "search" {
+          Section("Cosine similarity") {
+            ForEach(center.matches) { item in
+              LabeledContent(
+                item.name, value: item.score.formatted(.number.precision(.fractionLength(3))))
+            }
+            Button("Clear image index", role: .destructive) { center.clearIndex(entry) }.disabled(
+              center.locked)
+          }
+        } else if let prediction {
+          results(prediction)
+        }
         diagnostics
         Section {
           Button("Recompile offline") {
@@ -199,6 +266,11 @@ struct ModelDetail: View {
       }
     }
     .navigationTitle(entry.title).navigationBarTitleDisplayMode(.inline)
+    .fileImporter(
+      isPresented: $candidates, allowedContentTypes: [.image], allowsMultipleSelection: true
+    ) { result in
+      if case .success(let files) = result { center.search(entry, files: files) }
+    }
     .fileImporter(isPresented: $picking, allowedContentTypes: [.image]) { result in
       if case .success(let url) = result { center.pick(url, session: session) }
     }
@@ -222,7 +294,7 @@ struct ModelDetail: View {
     }
     .task(id: resultKey) {
       png = nil
-      guard let prediction, prediction.tags.isEmpty else { return }
+      guard entry.task != "search", let prediction, prediction.tags.isEmpty else { return }
       if !prediction.classes.isEmpty && !prediction.classes.contains(category) {
         category = prediction.classes.first ?? 0
         return

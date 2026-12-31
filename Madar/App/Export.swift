@@ -165,14 +165,16 @@ struct ExportPanel: View {
               Text("Enhance").tag(true)
             }.pickerStyle(.segmented)
             if enhance {
-              Text("No validated neural denoiser or upscaler. Raw export remains available.").font(
+              Text("Use ComfyUI to upscale a copy. Raw export remains available.").font(
                 .footnote)
             }
+            StudioButton(photo: preview.cgImage)
             Button("Intelligence tools", systemImage: "sparkles") {
               center.start(scene, photo: preview.cgImage)
             }
           } else {
             IntelligenceButton()
+            StudioButton()
           }
           Button("Preview frame", systemImage: "photo") { start(previewOnly: true) }
             .accessibilityIdentifier("madar.preview")

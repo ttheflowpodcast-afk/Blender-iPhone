@@ -32,13 +32,14 @@ jobs:
           set -euo pipefail
           source=$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')
           curl --retry 3 -fsSL "$source" -o "$RUNNER_TEMP/engine.ipa"
-          python3 Madar/Kit/package.py "$RUNNER_TEMP/engine.ipa" dist/Madar-2.0.1-201-iPhone.ipa
+          python3 Madar/Kit/package.py "$RUNNER_TEMP/engine.ipa" dist/Madar-2.0.2-202-test-iPhone.ipa
+          python3 Madar/Kit/package.py --verify dist/Madar-2.0.2-202-test-iPhone.ipa
           cd dist
-          shasum -a 256 Madar-2.0.1-201-iPhone.ipa > SHA256SUMS.txt
+          shasum -a 256 Madar-2.0.2-202-test-iPhone.ipa > SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: Madar-2.0.1-201-iPhone
+          name: Madar-2.0.2-202-test-iPhone
           path: dist/
           retention-days: 7
           compression-level: 0

@@ -10,7 +10,7 @@ import FoundationNetworking
     let storage = ModelStorage(root: path.appendingPathComponent(UUID().uuidString))
     try storage.setup()
     defer { try? fm.removeItem(at: storage.root) }
-    precondition(entries.count == 3)
+    precondition(entries.count == 4)
     for e in entries {
       let file = path.appendingPathComponent(e.sourceURL.lastPathComponent)
       precondition(!e.permits(e.sourceURL, bytes: e.byteCount, mime: "text/html"))

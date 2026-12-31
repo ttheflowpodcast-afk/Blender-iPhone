@@ -251,6 +251,7 @@ struct Editor: View {
       if !collapsed {
         Menu {
           IntelligenceButton()
+          StudioButton()
           Button("Save", systemImage: "square.and.arrow.down") { model.save() }.keyboardShortcut(
             "s")
           Button("Save a copy", systemImage: "doc.on.doc") {
