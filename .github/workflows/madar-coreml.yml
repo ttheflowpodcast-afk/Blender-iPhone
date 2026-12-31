@@ -1,0 +1,32 @@
+name: Madar · Core ML on a disposable Mac
+on:
+  push:
+    branches: [qa/madar-201-coreml]
+    paths: ['.github/workflows/madar-coreml.yml', 'Madar/Tests/MacSmoke.swift', 'Madar/App/**']
+permissions:
+  contents: read
+jobs:
+  coreml:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    env:
+      MADAR_RUN_ENV: github-hosted
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile the actual transport, storage and prediction code
+        run: |
+          set -euo pipefail
+          app=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          export DEVELOPER_DIR="$app/Contents/Developer"
+          xcodebuild -version
+          mkdir "$RUNNER_TEMP/smoke"
+          cp Madar/Resources/{Kora.png,Models.json} "$RUNNER_TEMP/smoke/"
+          echo 'static inline float halfToFloat(unsigned short v) { _Float16 h; __builtin_memcpy(&h,&v,2); return (float)h; }' > "$RUNNER_TEMP/Half.h"
+          xcrun swiftc -target x86_64-apple-macos26.0 -swift-version 5 -parse-as-library -import-objc-header "$RUNNER_TEMP/Half.h" Madar/App/{Inference,ModelFiles,ModelTransfer}.swift Madar/Tests/MacSmoke.swift -o "$RUNNER_TEMP/smoke/check"
+      - name: Download from Apple, check hashes and install with Core ML
+        run: '"$RUNNER_TEMP/smoke/check" install'
+      - name: Reload from disk in a new process and predict without downloading
+        run: '"$RUNNER_TEMP/smoke/check" reopen'
