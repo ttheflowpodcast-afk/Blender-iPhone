@@ -23,9 +23,52 @@ jobs:
           export DEVELOPER_DIR="$app/Contents/Developer"
           xcodebuild -version
           bash Madar/Kit/build.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify the pinned community engine and assemble the unsigned app
+        run: |
+          set -euo pipefail
+          source=$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')
+          curl --retry 3 -fsSL "$source" -o "$RUNNER_TEMP/engine.ipa"
+          python3 Madar/Kit/package.py "$RUNNER_TEMP/engine.ipa" dist/Madar-2.0-iPhone.ipa
+          cd dist
+          shasum -a 256 Madar-2.0-iPhone.ipa > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: Madar-iOS26-kit
-          path: build/kit
-          retention-days: 3
+          name: Madar-2.0-iPhone
+          path: dist/
+          retention-days: 7
+          compression-level: 0
           if-no-files-found: error
+  exchange:
+    if: github.repository == 'ttheflowpodcast-afk/Blender-iPhone' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libgl1 libegl1 libxrender1 libxi6 libxkbcommon0 libxfixes3 libxxf86vm1 python3-dev ffmpeg
+          swiftc --version
+      - name: Fetch verified host engine
+        run: |
+          set -euo pipefail
+          archive=blender-5.2.0-linux-x64.tar.xz
+          sha=$(python3 -c 'import json;print(json.load(open("Madar/Engine.lock.json"))["host_52_archive_sha256"])')
+          cd "$RUNNER_TEMP"
+          for origin in https://download.blender.org/release https://ftp.halifax.rwth-aachen.de/blender/release https://mirrors.dotsrc.org/blender/blender-release; do
+            if curl -fsSL --max-time 180 --retry 1 "$origin/Blender5.2/$archive" -o "$archive" &&
+              echo "$sha  $archive" | sha256sum --check; then break; fi
+          done
+          echo "$sha  $archive" | sha256sum --check
+          tar -xf "$archive"
+          echo "BLENDER=$RUNNER_TEMP/blender-5.2.0-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Test the exact packaged exchange and Swift callbacks against Blender
+        run: |
+          bash Madar/Kit/test.sh
+          bash Madar/Tools/hd.sh
