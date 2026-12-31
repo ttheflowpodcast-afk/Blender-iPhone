@@ -1,6 +1,8 @@
-# مدار ٢٫٠٫٢، نسخة التطوير المحلية ٢٠٢
+# مَدار ٢٫٠٫٢، النسخة التجريبية ٢٠٢
 
-هذا تسليم مصدر واختبارات على Linux. يتطلب بناء حزمة الآيفون Xcode 26 أو أحدث. لا يوجد ملف IPA جديد لهذا الإصدار. لا تشمل الحزمة الأوزان أو شهادات الاقتران أو مفاتيح دخول. لم يتغير الإصدار المنشور ٢٠١.
+[تحميل IPA](../IPA/) · [دليل التثبيت والتوقيع](install-ar.md) · [حدود الاختبار](Madar-202-verification.md)
+
+تتطلب الحزمة آيفون بنظام iOS 26 أو أحدث وتوقيعًا شخصيًا. لا تشمل أوزان النماذج أو شهادات الاقتران أو مفاتيح دخول.
 
 ## البداية على جهاز التطوير
 
@@ -14,8 +16,8 @@ mkdir -p build/input dist
 curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 \
   "$(python3 -c 'import json; print(json.load(open("Madar/Kit/Engine.json"))["binary"])')" \
   -o build/input/Blender.ipa
-python3 Madar/Kit/package.py build/input/Blender.ipa dist/Madar-202-test.ipa
-python3 Madar/Kit/package.py --verify dist/Madar-202-test.ipa
+python3 Madar/Kit/package.py build/input/Blender.ipa dist/Madar-2.0.2-202-iPhone.ipa
+python3 Madar/Kit/package.py --verify dist/Madar-2.0.2-202-iPhone.ipa
 ~~~
 
 الحزمة الناتجة عند نجاح البناء غير موقعة. وقّع التطبيق وكل الأطر والمكتبات المضمنة بهوية التطوير المناسبة قبل التثبيت. افحص بنية LiveContainer وسياسة استحقاقات Keychain على الجهاز. لا تستخدم مشروعًا مهمًا للاختبار الأول. يفحص مسار المحاكي الواجهة الأساسية فقط، فمكتبة llama المضمّنة مبنية لمعمارية الجهاز. لبناء Blender من المصدر راجع docs/COMPATIBILITY.md وMadar/Tools/apple.sh device والمتطلبات الخاصة بمكتبات iOS. شغّل المسار في شجرة نظيفة.

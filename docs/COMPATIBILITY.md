@@ -1,10 +1,10 @@
-## Madar 2.0.1 · Beta 2 (201)
+## Madar 2.0.2 · Beta 3 (202)
 
-[Arabic walkthrough](Madar-201-ar.md) · [Build, evidence and open checks](Madar-201-verification.md)
+[Arabic walkthrough](Madar-202-ar.md) · [Build, evidence and open checks](Madar-202-verification.md)
 
-[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52956131813)
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53039571315) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53040178645)
 
-Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
+Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
 
 | Current route | Linux result | Apple status |
 |---|---|---|
@@ -17,7 +17,7 @@ Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift aga
 
 # Madar compatibility
 
-The intended device is iPhone 16e with iOS 26.0 or newer. The [arm64 IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954460885) passed packaging checks with the prebuilt community engine. Simulator and device validation remain pending. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
+The intended device is iPhone 16e with iOS 26.0 or newer. The [arm64 IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53039571315) passed packaging checks with the prebuilt community engine. Simulator and device validation remain pending. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
 
 | Area and phone surface | Engine or system path | Evidence | Open work |
 |---|---|---|---|

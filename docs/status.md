@@ -1,8 +1,14 @@
-## Madar 2.0.2 · local development 202
+## Madar 2.0.2 · Beta 3 (202)
 
-[Arabic setup](Madar-202-ar.md) · [Results and device gates](Madar-202-verification.md) · [Tool map](Madar-202-tools.md)
+[Arabic walkthrough](Madar-202-ar.md) · [Build, evidence and open checks](Madar-202-verification.md)
 
-Host coverage includes real Blender 5.2.0 event-loop operations through the Kit queue, local TLS MCP and Codex CLI, CPU model checks, ComfyUI 0.50.0 and media exports. The new iOS UI, native pairing, microphone, Swift inference and packaging await Apple SDK and iPhone validation. No 202 IPA or publication. The release below is historical.
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53039571315) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53040178645)
+
+Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone and LiveContainer tests remain open.
+
+The public IPA and Kora downloads passed SHA-256 verification. The downloaded IPA passed its package audit and all 1,176 required local symbol references resolved across 21 iPhoneOS binaries.
+
+Host coverage includes Blender 5.2.0 event-loop operations through the Kit queue, local TLS MCP and Codex CLI, CPU model checks, ComfyUI 0.50.0 and media exports. [Tool map](Madar-202-tools.md). Native pairing, the microphone and on-device inference still need testing on an iPhone.
 
 ## Madar 2.0.1 · Beta 2 (201)
 
