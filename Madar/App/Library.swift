@@ -92,7 +92,10 @@ struct LibraryRoot: View {
   private var filtered: [Project] {
     let list = session.projects.filter { project in
       (!stars || session.favorites.contains(project.id))
-        && (search.isEmpty || project.title.localizedCaseInsensitiveContains(search))
+        && (search.isEmpty || project.title.localizedCaseInsensitiveContains(search)
+          || (session.tags[project.id] ?? []).contains(where: {
+            $0.localizedCaseInsensitiveContains(search)
+          }))
     }
     return alphabetical
       ? list.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending } : list
@@ -150,7 +153,7 @@ struct LibraryRoot: View {
         VStack(alignment: .leading, spacing: 24) {
           if !last.isEmpty && featured == nil {
             Text("Project missing").foregroundStyle(.secondary)
-            Button("Relink a copy", systemImage:"folder") { picker = true }
+            Button("Relink a copy", systemImage: "folder") { picker = true }
           }
           if let item = featured {
             Button {
@@ -200,6 +203,7 @@ struct LibraryRoot: View {
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
+            IntelligenceButton()
             Toggle("Haptics", isOn: Binding(get: { !quiet }, set: { quiet = !$0 }))
             Button("Refresh", systemImage: "arrow.clockwise") { session.refresh() }
           } label: {
@@ -266,6 +270,7 @@ struct LibraryRoot: View {
             Button("New project", systemImage: "plus") {
               session.run { try await session.load(nil) }
             }
+            IntelligenceButton()
             Button("Open blend or ZIP", systemImage: "folder") { picker = true }
           } label: {
             Glyph("plus", "Add")
@@ -298,6 +303,11 @@ struct LibraryRoot: View {
       }
     }.buttonStyle(.plain).contextMenu {
       Button("Favorites", systemImage: "star") { session.star(item.id) }
+      if FileManager.default.fileExists(atPath: item.previous.path) {
+        Button("Restore previous save", systemImage: "clock.arrow.circlepath") {
+          session.restore(item, previous: true)
+        }
+      }
       ShareLink(item: item.url)
     }
   }

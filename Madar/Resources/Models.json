@@ -1,0 +1,208 @@
+[
+  {
+    "adapterVersion": 1,
+    "byteCount": 45828566,
+    "format": "mlpackage.zip",
+    "height": 392,
+    "id": "DepthAnythingV2SmallF16",
+    "inputSpec": {
+      "name": "image",
+      "shortDescription": "Input image whose depth will be estimated. The shorter dimension should be 518 pixels and the larger dimension should be a multiple of 14.",
+      "type": {
+        "imageType": {
+          "colorSpace": "RGB",
+          "height": "392",
+          "width": "518"
+        }
+      }
+    },
+    "labels": [],
+    "license": "Apache-2.0",
+    "licenseURL": "https://huggingface.co/apple/coreml-depth-anything-v2-small",
+    "minOS": 17,
+    "notice": "Apache 2",
+    "output": "depth",
+    "outputSpec": [
+      {
+        "name": "depth",
+        "shortDescription": "Estimated depth map, as a grayscale output image.",
+        "type": {
+          "imageType": {
+            "colorSpace": "GRAYSCALE_FLOAT16",
+            "height": "392",
+            "width": "518"
+          }
+        }
+      }
+    ],
+    "parts": [
+      {
+        "expanded": 617,
+        "length": 254,
+        "method": 8,
+        "name": "Manifest.json",
+        "offset": 499,
+        "sha256": "2883ae290c48fe916dc5ececac03a7d847fa277165a49ef5652fa1d2b9cb55f7"
+      },
+      {
+        "expanded": 399433,
+        "length": 39370,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/model.mlmodel",
+        "offset": 2196,
+        "sha256": "44ac97a3efcfd52113183fb2862ff59cd0368e9ec2e30a90a54980dd11407042"
+      },
+      {
+        "expanded": 49419072,
+        "length": 45784362,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/weights/weight.bin",
+        "offset": 41974,
+        "sha256": "fa60d9b6a155734f59029ebb882fd54e549bfaee3539c1a9cbd2cbbab64a0fed"
+      }
+    ],
+    "sha256": "8e875979ec82fa46f292468a7567a520b2aa07c41008c32141f3396da05a4067",
+    "sourceURL": "https://ml-assets.apple.com/coreml/models/Image/DepthEstimation/DepthAnything/DepthAnythingV2SmallF16.mlpackage.zip",
+    "task": "depth",
+    "version": "2.0",
+    "width": 518
+  },
+  {
+    "adapterVersion": 1,
+    "byteCount": 7467627,
+    "format": "mlpackage.zip",
+    "height": 256,
+    "id": "FastViTT8F16",
+    "inputSpec": {
+      "name": "image",
+      "shortDescription": "Input image to be classified.",
+      "type": {
+        "imageType": {
+          "colorSpace": "RGB",
+          "height": "256",
+          "width": "256"
+        }
+      }
+    },
+    "labels": [],
+    "license": "Apple ML-FastViT",
+    "licenseURL": "https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE",
+    "minOS": 17,
+    "notice": "Custom Apple License, please see: https://github.com/apple/ml-fastvit/blob/8af5928238cab99c45f64fc3e4e7b1516b8224ba/LICENSE",
+    "output": "classLabel",
+    "outputSpec": [
+      {
+        "name": "classLabel",
+        "type": {
+          "stringType": {}
+        }
+      },
+      {
+        "name": "classLabel_probs",
+        "type": {
+          "dictionaryType": {
+            "stringKeyType": {}
+          }
+        }
+      }
+    ],
+    "parts": [
+      {
+        "expanded": 617,
+        "length": 253,
+        "method": 8,
+        "name": "Manifest.json",
+        "offset": 619,
+        "sha256": "079d99b20fb992f0ef42a9fdc65546a5352c0a86af79cd0bfc766f622a30687d"
+      },
+      {
+        "expanded": 133740,
+        "length": 33389,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/model.mlmodel",
+        "offset": 2267,
+        "sha256": "e6ae04eaff201eb75fc4af13001a1077b2dd371c87082fea81b0688a7b825bd7"
+      },
+      {
+        "expanded": 7992208,
+        "length": 7429520,
+        "method": 8,
+        "name": "Data/com.apple.CoreML/weights/weight.bin",
+        "offset": 36042,
+        "sha256": "a6aaba06b9664717edeeaa30cc0f72bdf90a481cea9eb573e217b8d3b2c99410"
+      }
+    ],
+    "sha256": "156df7e15dd384af30727f1eee4982602924b7e8ae37a65cefa1cfb325261508",
+    "sourceURL": "https://ml-assets.apple.com/coreml/models/Image/ImageClassification/FastViT/FastViTT8F16.mlpackage.zip",
+    "task": "tags",
+    "version": "1.0",
+    "width": 256
+  },
+  {
+    "adapterVersion": 1,
+    "byteCount": 4342971,
+    "format": "mlmodel",
+    "height": 513,
+    "id": "DeepLabV3FP16",
+    "inputSpec": {
+      "name": "image",
+      "shortDescription": "Input image to be segmented",
+      "type": {
+        "imageType": {
+          "colorSpace": "RGB",
+          "height": "513",
+          "width": "513"
+        }
+      }
+    },
+    "labels": [
+      "background",
+      "aeroplane",
+      "bicycle",
+      "bird",
+      "boat",
+      "bottle",
+      "bus",
+      "car",
+      "cat",
+      "chair",
+      "cow",
+      "diningTable",
+      "dog",
+      "horse",
+      "motorbike",
+      "person",
+      "pottedPlant",
+      "sheep",
+      "sofa",
+      "train",
+      "tvOrMonitor"
+    ],
+    "license": "TensorFlow · Apache-2.0",
+    "licenseURL": "https://github.com/tensorflow/tensorflow/blob/master/LICENSE",
+    "minOS": 12,
+    "notice": "Please see https://github.com/tensorflow/tensorflow for license information, and https://github.com/tensorflow/models/tree/master/research/deeplab for the original source of the model.",
+    "output": "semanticPredictions",
+    "outputSpec": [
+      {
+        "name": "semanticPredictions",
+        "shortDescription": "Array of integers of the same size as the input image, where each value represents the class of the corresponding pixel.",
+        "type": {
+          "multiArrayType": {
+            "dataType": "INT32",
+            "shape": [
+              "513",
+              "513"
+            ]
+          }
+        }
+      }
+    ],
+    "parts": [],
+    "sha256": "6c2c8cbe1c2d765f231408458b8c273976039ae04a05b112d748fc21cb3bfe95",
+    "sourceURL": "https://ml-assets.apple.com/coreml/models/Image/ImageSegmentation/DeepLabV3/DeepLabV3FP16.mlmodel",
+    "task": "mask",
+    "version": "1.3",
+    "width": 513
+  }
+]

@@ -19,8 +19,8 @@ BASE='Payload/Madar.app/'
 ORIGIN='Payload/Blender.app/'
 START='Assets/5.2/scripts/startup/madar/'
 KIT_ID='org.madar.editor.MadarKit'
-VERSION='2.0.0'
-BUILD='200'
+VERSION='2.0.1'
+BUILD='201'
 
 def commands(data,kind):
     magic,cpu,_,filetype,count,total,_,_=struct.unpack_from('<8I',data)
@@ -58,7 +58,7 @@ def link(engine,kit):
     subprocess.run(['xcrun','install_name_tool','-change',OLD,LINK,str(engine)],check=True)
     actual=commands(engine.read_bytes(),2)
     check(actual==[LINK if s==OLD else s for s in before],'engine linkage')
-    print('MADAR_LINK_PASS',len(required),'retired filter imports, no inference runtime')
+    print('MADAR_LINK_PASS',len(required),'retired filter imports, optional Apple Core ML')
 
 def payload(info,icon):
     info.update(CFBundleIdentifier='org.madar.editor',CFBundleDisplayName='Madar',
@@ -101,13 +101,15 @@ def verify(path):
                 with z.open(name) as f:
                     deps=commands(f.read(65536),6)
                 requirements.update(deps)
-                check(not any('openimagedenoise' in d.lower() or 'CoreML.framework' in d for d in deps),name)
+                check(not any('openimagedenoise' in d.lower() for d in deps),name)
+                if name==BASE+KIT:
+                    check(any('CoreML.framework' in d for d in deps),'Core ML system framework')
         for dep in requirements:
             if dep.startswith('@rpath/') and not dep.startswith('@rpath/libswift'):
                 check(BASE+'Assets/lib/'+dep.split('/',1)[1] in z.namelist(),dep)
         for name,data in files():
             check(z.read(BASE+START+name)==data,name)
-        for item in ('Kora.blend','Kora.png'):
+        for item in ('Kora.blend','Kora.png','Models.json'):
             check(z.read(BASE+item)==(Path('Madar/Resources')/item).read_bytes(),item)
         check(plistlib.loads(z.read(BASE+'Frameworks/MadarKit.framework/Info.plist'))['CFBundleIdentifier']==KIT_ID,'framework identity')
     print('MADAR_KIT_IPA_PASS',digest(path),path.stat().st_size)
@@ -154,7 +156,7 @@ def build(src,out):
                     z.write(p,BASE+p.relative_to(assets).as_posix())
             for file,data in files():
                 z.writestr(BASE+START+file,data)
-            for item in ['Kora.blend','Kora.png']:
+            for item in ['Kora.blend','Kora.png','Models.json']:
                 z.write(Path('Madar/Resources')/item,BASE+item)
             z.write('docs/GPL-3.0.txt',BASE+'GPL-3.0.txt')
             z.write('COPYING',BASE+'COPYING')

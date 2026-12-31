@@ -22,6 +22,10 @@ struct Project: Identifiable, Hashable {
   let modified: Date
   var title: String { url.deletingPathExtension().lastPathComponent }
   var cover: URL { url.deletingPathExtension().appendingPathExtension("madar.png") }
+  var previous: URL {
+    url.deletingLastPathComponent().appendingPathComponent(
+      "." + url.lastPathComponent + ".previous.blend")
+  }
   var recovery: URL {
     url.deletingLastPathComponent().appendingPathComponent(
       "." + url.lastPathComponent + ".recovery.blend")
@@ -44,6 +48,7 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   @Published var editing = false
   @Published var panel = Panel.model
   @Published var error: String?
+  weak var models: ModelCenter?
   @Published var importing = false
   @Published var importProgress: Double?
   private var copying: Task<Void, Error>?
@@ -54,6 +59,16 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   @Published var recovery: Project?
   @Published var playing = false
   @Published var pendingSave = false
+  @Published var tags =
+    UserDefaults.standard.dictionary(forKey: "projectTags") as? [String: [String]] ?? [:]
+  func addTag(_ tag: String, project: String) {
+    guard project == state?.file, !project.isEmpty else { return }
+    if !(tags[project] ?? []).contains(tag) {
+      tags[project, default: []].append(tag)
+      UserDefaults.standard.set(tags, forKey: "projectTags")
+      feedback(.success)
+    }
+  }
   @Published var favorites = Set(UserDefaults.standard.stringArray(forKey: "favorites") ?? [])
   let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("Madar")
@@ -78,7 +93,10 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
         defer { try? FileManager.default.removeItem(at: marker) }
         _ = try await call("inspect", ["mount": base.path, "marker": id])
         refresh()
-      } catch { delayed = true; report(Failure(error: "storage")) }
+      } catch {
+        delayed = true
+        report(Failure(error: "storage"))
+      }
     }
   }
 
@@ -98,13 +116,15 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
         attrs.isRegularFile == true, attrs.isSymbolicLink != true
       else { continue }
       guard let id = try? ProjectPath.identifier(file, under: directory),
-        (try? ProjectPath.validate(file)) != nil else { continue }
+        (try? ProjectPath.validate(file)) != nil
+      else { continue }
       found.append(
         Project(id: id, url: file, modified: attrs.contentModificationDate ?? .distantPast))
     }
     let defaults = UserDefaults.standard
     if let old = defaults.string(forKey: "lastProject"),
-       let migrated = ProjectPath.match(old, ids: found.map(\.id)), migrated != old {
+      let migrated = ProjectPath.match(old, ids: found.map(\.id)), migrated != old
+    {
       defaults.set(migrated, forKey: "lastProject")
     }
     projects = found.sorted { $0.modified > $1.modified }
@@ -208,12 +228,11 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
       let url = directory.appendingPathComponent(name)
       do {
         guard try ProjectPath.identifier(url, under: directory) == name else {
-          throw Failure(error:"outside")
+          throw Failure(error: "outside")
         }
         let size = try ProjectPath.validate(url)
-        loaded = try await call("open", ["name": name, "size":size])
-      } catch let failure as Failure { throw failure }
-      catch { throw Failure(error:"missingFile") }
+        loaded = try await call("open", ["name": name, "size": size])
+      } catch let failure as Failure { throw failure } catch { throw Failure(error: "missingFile") }
     } else {
       loaded = try await call("new")
     }
@@ -230,22 +249,26 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
     }
     run { try await self.load(item.id) }
   }
-  func restore(_ item: Project) {
+  func restore(_ item: Project, previous: Bool = false) {
     run {
       let copy = item.url.deletingLastPathComponent().appendingPathComponent(
         item.title + "-" + UUID().uuidString.prefix(6) + ".blend")
-      try FileManager.default.copyItem(at: item.recovery, to: copy)
+      let source = previous ? item.previous : item.recovery
+      _ = try ProjectPath.validate(source)
+      try FileManager.default.copyItem(at: source, to: copy)
       self.refresh()
       try await self.load(ProjectPath.identifier(copy, under: self.directory))
     }
   }
   func save(exit: Bool = false, name: String? = nil) {
-    run {
+    run { [self] in
       var args = [String: Any]()
       if let name { args["name"] = name + ".blend" }
       let saved = try await self.call("save", args)
       UserDefaults.standard.set(saved.file, forKey: "lastProject")
-      if !saved.camera.isEmpty {
+      if !saved.camera.isEmpty && models?.locked != true {
+        models?.rendering = true
+        defer { models?.rendering = false }
         do { _ = try await self.call("cover", ["width": 320, "samples": 1]) } catch {
           self.report(error)
         }
@@ -271,11 +294,15 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
       let target = inbox.appendingPathComponent(url.lastPathComponent)
       try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
       defer { try? FileManager.default.removeItem(at: inbox) }
-      guard ["zip","blend"].contains(url.pathExtension.lowercased()) else {
-        throw Failure(error:"unsupported")
+      guard ["zip", "blend"].contains(url.pathExtension.lowercased()) else {
+        throw Failure(error: "unsupported")
       }
       self.importing = true
-      defer { self.importing = false; self.copying = nil; self.importProgress = nil }
+      defer {
+        self.importing = false
+        self.copying = nil
+        self.importProgress = nil
+      }
       let copy = Task.detached(priority: .userInitiated) {
         let granted = url.startAccessingSecurityScopedResource()
         defer { if granted { url.stopAccessingSecurityScopedResource() } }
@@ -293,24 +320,25 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
             else { throw Failure(error: "limit") }
             try Task.checkCancellation()
             guard let size = attrs.fileSize, size > 0,
-              FileManager.default.createFile(atPath:target.path,contents:nil) else {
-              throw Failure(error:"incomplete")
+              FileManager.default.createFile(atPath: target.path, contents: nil)
+            else {
+              throw Failure(error: "incomplete")
             }
-            let input = try FileHandle(forReadingFrom:source)
+            let input = try FileHandle(forReadingFrom: source)
             defer { try? input.close() }
-            let output = try FileHandle(forWritingTo:target)
+            let output = try FileHandle(forWritingTo: target)
             defer { try? output.close() }
             var count = 0
-            while let bytes = try input.read(upToCount:1<<20), !bytes.isEmpty {
+            while let bytes = try input.read(upToCount: 1 << 20), !bytes.isEmpty {
               try Task.checkCancellation()
               count += bytes.count
-              guard count <= size else { throw Failure(error:"limit") }
-              try output.write(contentsOf:bytes)
-              let progress = Double(count)/Double(size)
+              guard count <= size else { throw Failure(error: "limit") }
+              try output.write(contentsOf: bytes)
+              let progress = Double(count) / Double(size)
               Task { @MainActor in if self.copying != nil { self.importProgress = progress } }
             }
             try output.synchronize()
-            guard count == size else { throw Failure(error:"incomplete") }
+            guard count == size else { throw Failure(error: "incomplete") }
           } catch { problem = error }
         }
         if let e = coordinationError { throw e }
@@ -318,9 +346,8 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
         try Task.checkCancellation()
       }
       self.copying = copy
-      do { try await copy.value } catch is CancellationError { return }
-      catch let failure as Failure { throw failure }
-      catch { throw Failure(error:"provider") }
+      do { try await copy.value } catch is CancellationError { return } catch let failure as Failure
+      { throw failure } catch { throw Failure(error: "provider") }
       self.copying = nil
       self.importProgress = nil
       let ids =
@@ -349,6 +376,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 struct MadarRoot: View {
   @StateObject private var session = SessionModel()
+  @StateObject private var models = ModelCenter()
   @Environment(\.scenePhase) private var phase
   @Environment(\.accessibilityReduceMotion) private var reduced
   var body: some View {
@@ -369,7 +397,7 @@ struct MadarRoot: View {
             Text("Engine not responding").multilineTextAlignment(.center)
             Button("Retry") { session.retryStartup() }.buttonStyle(.borderedProminent)
           } else {
-            ProgressView(value: session.importProgress).frame(maxWidth:180)
+            ProgressView(value: session.importProgress).frame(maxWidth: 180)
             Text(session.state == nil ? tr("Starting engine") : tr("Working"))
           }
           if session.importing { Button("Cancel") { session.cancelImport() } }
@@ -377,9 +405,20 @@ struct MadarRoot: View {
           .accessibilityIdentifier("madar.progress")
       }
     }
+    .sheet(isPresented: $models.showing) {
+      IntelligenceView().environmentObject(models).environmentObject(session)
+    }
+    .environmentObject(models)
     .environmentObject(session)
+    .onChange(of: session.state?.rev) { _, _ in models.reset() }
+    .onReceive(
+      NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
+    ) { _ in models.trim() }
     .animation(reduced ? nil : .easeOut(duration: 0.2), value: session.editing)
-    .task { session.start() }
+    .task {
+      session.models = models
+      session.start()
+    }
     .task(id: session.editing) {
       while session.editing && !Task.isCancelled {
         do { try await Task.sleep(for: .seconds(90)) } catch { break }
@@ -389,6 +428,10 @@ struct MadarRoot: View {
       }
     }
     .onChange(of: phase) { _, newValue in
+      if newValue == .background {
+        models.pause()
+        models.trim()
+      }
       if newValue != .active {
         session.playing = false
         if session.editing && session.state?.dirty == true && !session.busy

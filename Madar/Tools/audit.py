@@ -31,13 +31,17 @@ def audit(path):
         check(len(z.filelist)==len(set(z.namelist())),'duplicate member')
         for n in z.namelist():
             check(n=='Payload/' or (n.startswith(base) and '..' not in PurePosixPath(n).parts),'unsafe path')
-            check(not n.lower().endswith(('.mlmodel','.mlpackage','.safetensors','.onnx','.pt','.mlmodelc/','.tflite')),'model')
+            # Core ML is a system framework. Only the small, audited catalog ships.
+            check(not any(part.endswith(('.mlmodel','.mlpackage','.safetensors','.onnx','.pt',
+                  '.mlmodelc','.tflite','.gguf','.mlpackage.zip')) or part=='weight.bin'
+                  for part in PurePosixPath(n.lower()).parts),'embedded model weights')
             check(not any(k in n.lower() for k in ['comfyui','/references/','/phone_studio/','orbit.framework','libopenimagedenoise','/assistant/']),'unexpected runtime')
         info=plistlib.loads(z.read(base+'Info.plist'))
         check(info['CFBundleIdentifier']=='org.madar.editor' and info['CFBundleDisplayName']=='Madar','identity')
         check(info['UIDeviceFamily']==[1] and info['MinimumOSVersion'].startswith('26.'),'target')
         with z.open(base+info['CFBundleExecutable']) as f:
             device(f)
+        check(z.read(base+'Models.json')==(Path(__file__).resolve().parents[1]/'Resources'/'Models.json').read_bytes(),'catalog')
         for name in ['Kora.blend','Kora.png','ar.lproj/Localizable.strings','Assets/5.2/scripts/startup/madar/runtime.py',
                      'Assets/5.2/python/lib/python3.11/encodings/__init__.py','Assets/5.2/datafiles/startup.blend']:
             check(z.getinfo(base+name).file_size>0,name)

@@ -49,6 +49,10 @@ struct Snapshot: Codable {
   let tracks: [Track]
   let nodes: [Shader]?
   let links: [Connection]?
+  let activeID: Int64?
+  let engines: [String: String]?
+  let metalState, renderer, usedEngine, requestedDevice: String?
+  let pixelAspect, renderSeconds: Double?
   let output: String?
   let projects: [String]?
   var title: String { file.isEmpty ? "Madar" : (file as NSString).lastPathComponent }
@@ -150,19 +154,23 @@ enum ProjectPath {
     guard full.starts(with: base), full.count > base.count else { throw Failure(error: "outside") }
     let parts = full.dropFirst(base.count)
     guard parts.allSatisfy({ !$0.hasPrefix(".") && !$0.contains("\\") && !$0.contains(":") })
-      else { throw Failure(error: "outside") }
+    else { throw Failure(error: "outside") }
     return parts.joined(separator: "/")
   }
 
   static func validate(_ url: URL) throws -> Int {
-    let attr = try url.resourceValues(forKeys: [.fileSizeKey,.isRegularFileKey,.isSymbolicLinkKey])
+    let attr = try url.resourceValues(forKeys: [
+      .fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey,
+    ])
     guard attr.isRegularFile == true, attr.isSymbolicLink != true,
-      let size = attr.fileSize, size >= 17 else { throw Failure(error: "incomplete") }
+      let size = attr.fileSize, size >= 17
+    else { throw Failure(error: "incomplete") }
     let handle = try FileHandle(forReadingFrom: url)
     defer { try? handle.close() }
     let data = try handle.read(upToCount: 17) ?? Data()
-    guard data.count == 17, data.starts(with: "BLENDER".utf8) ||
-      data.starts(with: [0x1f,0x8b]) || data.starts(with: [0x28,0xb5,0x2f,0xfd])
+    guard data.count == 17,
+      data.starts(with: "BLENDER".utf8) || data.starts(with: [0x1f, 0x8b])
+        || data.starts(with: [0x28, 0xb5, 0x2f, 0xfd])
     else { throw Failure(error: "invalid") }
     return size
   }

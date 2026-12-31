@@ -48,7 +48,7 @@ if(WITH_APPLE_CROSSPLATFORM)
 endif()''')
 plist=plistlib.loads((app/'Info.plist').read_bytes())
 plist.update(CFBundleName='Madar',CFBundleDisplayName='Madar',CFBundleIdentifier='org.madar.editor',
-             CFBundleShortVersionString='2.0.0',CFBundleVersion='200',
+             CFBundleShortVersionString='2.0.1',CFBundleVersion='201',
              NSCameraUsageDescription='Track your iPhone to position a virtual camera. No camera images are saved.',
              NSMotionUsageDescription='Use device orientation to aim your scene camera.',
              UIStatusBarHidden=False,UILaunchStoryboardName='Main',

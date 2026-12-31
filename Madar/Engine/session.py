@@ -82,7 +82,7 @@ class Session:
                     lens=scene.camera.data.lens if scene.camera else 0,
                     width=render.resolution_x, height=render.resolution_y,
                     file=str(self.path.relative_to(io.root()/"Projects")) if self.path else "",
-                    active=obj.name if obj else "", kind=obj.type if obj else "",
+                    activeID=obj.session_uid if obj else -1, active=obj.name if obj else "", kind=obj.type if obj else "",
                     objects=[dict(name=x.name, kind=x.type, hidden=x.hide_get())
                              for x in list(ctx.view_layer.objects)[:512]])
         if obj:
@@ -295,6 +295,14 @@ class Session:
             self.drag=None
         elif op=='take':
             select(ctx,takes.bake(ctx,cmd))
+        elif op in ('assistantAction','lightPreview'):
+            from .derived import proposal
+            result=proposal(ctx,cmd,self)
+            if result is not None:
+                return result
+        elif op=='dataMap':
+            from .derived import apply_map
+            apply_map(ctx,cmd,self)
         elif op=='camera':
             frame_camera(ctx)
         else:

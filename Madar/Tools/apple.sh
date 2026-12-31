@@ -87,7 +87,7 @@ test -n "$app"
 test -f "$app/Assets/5.2/scripts/startup/madar/runtime.py"
 test -s "$app/Kora.blend"
 xcrun vtool -show-build "$app/Blender"
-if xcrun otool -L "$app/Blender" | grep -iE 'OpenImageDenoise|CoreML'; then exit 1;fi
+if xcrun otool -L "$app/Blender" | grep -iE 'OpenImageDenoise'; then exit 1;fi
 if find "$app" -iname '*openimagedenoise*.dylib' | grep -q .;then exit 1;fi
 if [[ "$sdk" == iphonesimulator ]];then
   if [[ "$mode" == simulator-test ]]; then
