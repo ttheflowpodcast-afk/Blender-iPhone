@@ -21,7 +21,7 @@ import SwiftUI
   private weak var model: SessionModel?
   private var screen: UIInterfaceOrientation {
     (UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive }
-      as? UIWindowScene)?.interfaceOrientation ?? .portrait
+      as? UIWindowScene)?.effectiveGeometry.interfaceOrientation ?? .portrait
   }
 
   func start(_ owner: SessionModel, spatial: Bool) async {

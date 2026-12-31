@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [madar/iphone-52]
-    paths: ['Madar/Tools/**', 'Madar/Engine.lock.json', 'native/**']
+    paths: ['Madar/Tools/apple.sh', 'Madar/Tools/Madar.cmake', 'Madar/Engine.lock.json', 'native/**']
 permissions:
   contents: read
 jobs:

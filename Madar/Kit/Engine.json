@@ -1,0 +1,6 @@
+{
+  "binary": "https://github.com/ReiAyanami0/Blender-IOS/releases/download/latest/Blender.ipa",
+  "sha256": "36469a66ba37fb8197c60ddd77881844c1092cf72b5d253d4ceb0d54a48340e6",
+  "source": "https://github.com/ReiAyanami0/Blender-IOS/releases/download/source/Blender-source.tar.xz",
+  "source_sha256": "05031d1c44a2a74f9e3b56f05455424e56c056f9b326313df6a57241b3a6fe7f"
+}

@@ -7,10 +7,14 @@ export MADAR_CASE=$(mktemp -d "${TMPDIR:-/tmp}/madar.XXXXXXXX")
 export HOME="$MADAR_CASE" XDG_RUNTIME_DIR="$MADAR_CASE" LIBGL_ALWAYS_SOFTWARE=1
 echo "$MADAR_CASE"
 echo "$MADAR_CASE" >build/madar-last
-scripts="$PWD/build/madar-test"
-mkdir -p "$scripts/startup"
-ln -sfn "$PWD/Madar/Engine" "$scripts/startup/madar"
-bash Madar/Tools/wire.sh
+if [[ "${MADAR_KIT:-0}" == 1 ]]; then
+  scripts="$MADAR_PACKAGE/Assets/5.2/scripts"
+else
+  scripts="$PWD/build/madar-test"
+  mkdir -p "$scripts/startup"
+  ln -sfn "$PWD/Madar/Engine" "$scripts/startup/madar"
+  bash Madar/Tools/wire.sh
+fi
 flags=(-t 3 --disable-autoexec --python-exit-code 1)
 "$BLENDER" -b --factory-startup "${flags[@]}" -P Madar/Tests/fixture.py
 dir="$HOME/Documents/Madar/Projects/أرشيف تجريبي"

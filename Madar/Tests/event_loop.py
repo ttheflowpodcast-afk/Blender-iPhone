@@ -1,11 +1,15 @@
 """Send the same C requests as Swift, serviced by the actual persistent UI timer."""
 import bpy, ctypes as c, json, os, traceback
 from pathlib import Path
-import _phone_studio
 from madar import runtime
 from madar.documents import root
 
-lib=c.CDLL(str(Path(_phone_studio.__file__).with_name('Wire.so')))
+if os.environ.get('MADAR_KIT')=='1':
+    from madar.exchange import location
+else:
+    import _phone_studio
+    location=Path(_phone_studio.__file__)
+lib=c.CDLL(str(location.with_name('Wire.so')))
 lib.madar_command.restype=c.c_uint64
 lib.madar_command.argtypes=[c.c_char_p]
 lib.madar_reply.argtypes=[c.c_uint64,c.c_char_p,c.c_int]

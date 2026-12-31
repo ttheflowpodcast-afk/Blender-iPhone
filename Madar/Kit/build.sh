@@ -4,6 +4,7 @@ cd "$(dirname "$0")/../.."
 out="$PWD/build/kit"
 mkdir -p "$out"/{MadarKit.framework,assets,App.xcassets/AppIcon.appiconset}
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+export SDKROOT="$sdk"
 triple=arm64-apple-ios26.0
 xcrun clang++ -target "$triple" -isysroot "$sdk" -std=c++17 -Os -c Madar/Kit/Exchange.cc -o "$out/Exchange.o"
 xcrun clang -target "$triple" -isysroot "$sdk" -Os -c Madar/Kit/DisabledFilter.c -o "$out/DisabledFilter.o"
