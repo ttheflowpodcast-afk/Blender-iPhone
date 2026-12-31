@@ -13,7 +13,7 @@ xcrun swiftc -parse-as-library -swift-version 5 -target "$triple" -sdk "$sdk" \
   -import-objc-header native/Studio.h -module-name MadarKit -emit-library \
   -Xlinker -install_name -Xlinker @rpath/MadarKit.framework/MadarKit \
   -Xlinker -compatibility_version -Xlinker 2.0.0 -Xlinker -current_version -Xlinker 2.3.3 \
-  -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize \
+  -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ -Osize -whole-module-optimization -num-threads 2 \
   Madar/App/*.swift Madar/Kit/Mount.swift "$out/Exchange.o" "$out/DisabledFilter.o" -o "$kit"
 xcrun vtool -show-build "$kit"
 xcrun otool -L "$kit"
