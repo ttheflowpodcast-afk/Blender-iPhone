@@ -1,8 +1,8 @@
-## Madar 2.0.3 · Beta 4 (203)
+## Madar 2.0.4 · Beta 5 (204)
 
-[Arabic walkthrough](Madar-203-ar.md) · [Build, evidence and open checks](Madar-203-verification.md)
+[Arabic walkthrough](Madar-204-ar.md) · [Build, evidence and open checks](Madar-204-verification.md)
 
-[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53045913933) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53047042625)
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53126991051) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53127899888)
 
 Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone, LiveContainer, account sign-in and live inference tests remain open.
 
@@ -10,6 +10,7 @@ Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift aga
 |---|---|---|
 | Guest paths and fullscreen viewport | Repeated reopen, save and before/after pixel check passed | First frame, Files, gestures and LiveContainer pending |
 | Local depth, labels and masks | Three asset transfers and independent CPU reference graphs passed. PNG16 depth packed and reopened | [Mac CPU compile, inference and reopen passed](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/52954665167). iPhone accuracy, resume, offline lifecycle and ANE pending |
+| ChatGPT editing | 42 actions on test scenes and MP4 frame checks | Live account, phone UI and hardware video encoding pending |
 | Local assistant | Command validation, temporary light, undo passed | Foundation Models availability and language support pending |
 | Cycles, Workbench and EEVEE | Registered engines produced nonempty stills. Explicit unsupported Metal rejected | Device kernel, UI, GPU and codec traces pending |
 
@@ -17,7 +18,7 @@ Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift aga
 
 # Madar compatibility
 
-The intended device is iPhone 16e with iOS 26.0 or newer. The [arm64 IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53045913933) passed packaging checks with the prebuilt community engine. Simulator and device validation remain pending. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
+The intended device is iPhone 16e with iOS 26.0 or newer. The [arm64 IPA](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53126991051) passed packaging checks with the prebuilt community engine. Simulator and device validation remain pending. **Host** below means the desktop Blender 5.2.0 event loop on Linux with the Swift model and native queue. **Source** means the relevant implementation is present but awaits the listed integration check. **Open** means no working path is claimed.
 
 | Area and phone surface | Engine or system path | Evidence | Open work |
 |---|---|---|---|

@@ -1,8 +1,8 @@
-## Madar 2.0.3 · Beta 4 (203)
+## Madar 2.0.4 · Beta 5 (204)
 
-[Arabic walkthrough](Madar-203-ar.md) · [Build, evidence and open checks](Madar-203-verification.md)
+[Arabic walkthrough](Madar-204-ar.md) · [Build, evidence and open checks](Madar-204-verification.md)
 
-[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53045913933) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53047042625)
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53126991051) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53127899888)
 
 Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone, LiveContainer, account sign-in and live inference tests remain open.
 

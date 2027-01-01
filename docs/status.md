@@ -1,12 +1,16 @@
-## Madar 2.0.3 · Beta 4 (203)
+## Madar 2.0.4 · Beta 5 (204)
 
-[Arabic walkthrough](Madar-203-ar.md) · [Build, evidence and open checks](Madar-203-verification.md)
+[Arabic walkthrough](Madar-204-ar.md) · [Build, evidence and open checks](Madar-204-verification.md)
 
-[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53045913933) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53047042625)
+[Unsigned iPhone IPA](../IPA/) · [Build and Blender tests](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53126991051) · [Release validation](https://github.com/ttheflowpodcast-afk/Blender-iPhone/actions/runs/53127899888)
 
 Xcode 26.6 compiled and linked MadarKit for arm64 iPhoneOS and checked Swift against the simulator SDK. The app has no startup download or bundled weights. Ad-hoc signing and strict verification passed on a disposable copy including all 18 dylibs, llama and MadarKit. Personal provisioning, physical iPhone, LiveContainer, account sign-in and live inference tests remain open.
 
-Build 203 adds an optional local open-source ChatGPT client. Sending a message transmits typed text and recent conversation context to OpenAI. Scene metadata is opt-in. Hosted MCP and ChatGPT history import are unavailable. Chat proposals use the existing local Blender review flow. The camera uses scene-camera transforms independent of object selection. Six axes, gesture cancellation, one-step undo and cold file reopen passed on Linux. Real device sign-in, Keychain, gesture feel and accessibility remain unverified.
+In 204, the editor requests a single structured batch with up to 12 validated local actions. A reviewed change must match the original project, active object, frame and mutation. Simple auto-apply is opt-in. Deletion requires separate confirmation. Writes have safety copies, and a failed batch reports completed steps without promising rollback. No hosted MCP or arbitrary code. Session token counts and server usage limits are distinct. A live account, iPhone and native encoder were unavailable for verification.
+
+The extended Linux test covers 42 local action types with synthetic completed tool calls, plus validation and three rendered frames for MP4. The panel check covers the returned panel name only. From main, run `MADAR_CHAT_ALL=1 bash Madar/Kit/test.sh` with BLENDER set to the host executable. The extended fixture is a post-build test addition. Arabic and English physical UI, VoiceOver, Dynamic Type, touch, reduced motion and transparency, rotation, cancellation and LiveContainer remain open.
+
+[Archived 203](Madar-203-ar.md) · [203 verification](Madar-203-verification.md)
 
 ## Madar 2.0.2 · Beta 3 (202)
 
