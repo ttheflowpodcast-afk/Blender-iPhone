@@ -18,7 +18,18 @@ for key in (
     TOOLS[key] = (entry['description'].split(' Get target')[0],
                   {k:v for k,v in params.items() if k not in ('operationID','target')})
 
+WIDTH = dict(type='integer', minimum=320, maximum=1080, enum=[320,480,720,1080])
 TOOLS.update({
+    'mp4': ('Render a silent local H.264 clip of 1 to 120 frames. Requires explicit approval.',
+            dict(width=WIDTH, samples=integer(1,16), first=integer(1,1048574), last=integer(1,1048574))),
+    'mesh_form': ('In edit mode, modify selected geometry. Distance in Blender units. Segments only affect bevel.',
+                  dict(kind=choice('extrude','inset','bevel'),value=number(-10,10),segments=integer(1,16))),
+    'primitive': ('Create and select an additional mesh primitive.',
+                  dict(kind=choice('cylinder','cone','circle','icosphere','grid','monkey'))),
+    'smooth': ('Smooth or flat shading on the active mesh only.',dict(enabled=BOOL)),
+    'light_color': ('Linear RGB on the active light.',dict(r=number(0,1),g=number(0,1),b=number(0,1))),
+    'lens': ('Change only the active camera focal length in mm.',dict(value=number(8,300))),
+    'roughness': ('Set only roughness on a private copy of the active material.',dict(value=number(0,1))),
     'camera_move': ('Local metres or degrees. Negative moves in reverse.',
                     dict(axis=choice('forward','right','up','pan','tilt','roll'),value=number(-360,360))),
     'camera_select': ('Select the active scene camera.', {}),
@@ -29,10 +40,10 @@ TOOLS.update({
     'rename': ('Rename the selected object.',dict(label=TITLE)),
     'view': ('Viewport display mode.',dict(kind=choice('SOLID','MATERIAL','WIREFRAME','CAMERA','PERSP'))),
     'focus': ('Frame selection in the viewport.',{}),
-    'png': ('Local Cycles PNG, width in pixels.',dict(width=integer(320,1080),samples=integer(1,16))),
+    'png': ('Local Cycles PNG, width in pixels.',dict(width=WIDTH,samples=integer(1,16))),
     'panel': ('Open a Madar editor panel.',dict(kind=choice('model','materials','camera','timeline','export'))),
 })
-ALONE = {'delete','undo','redo','project_export','project_save_copy','png'}
+ALONE = {'delete','undo','redo','project_export','project_save_copy','png','mp4'}
 NAV = {'object_select','camera_select','view','panel','focus','frame_set'}
 
 def catalog(ctx,share):
@@ -63,6 +74,11 @@ def check(session,ctx,cmd):
             raise ValueError('invalid') from None
         if key in ALONE: actions.require(len(steps)==1,'invalid')
         if key=='panel': actions.require(i==len(steps)-1,'invalid')
+        if key=='mp4':
+            actions.require(ctx.scene.frame_start<=item['first']<=item['last']<=ctx.scene.frame_end
+                            and item['last']-item['first']<120,'range')
+            actions.require(ctx.scene.camera,'camera')
+        if key=='mesh_form' and item['kind']!='extrude': actions.require(item['value']>=0,'range')
         if key=='delete': actions.require(obj and obj.select_get() and obj!=ctx.scene.camera,'select')
         if key=='transform' and item['tool']=='scale': actions.require(item['value']>0,'range')
         if key=='timeline_set': actions.require(item['first']<=item['last'],'range')
@@ -72,6 +88,8 @@ def run(session,ctx,cmd):
     from .runtime import public_error
     steps = check(session,ctx,cmd)
     if cmd['op']=='chatReview': return {}
+    # The Swift video writer handles MP4 after chatReview, never via chatEdit.
+    actions.require(steps[0]['action']!='mp4','unsupported')
     receipt = dict(done=0)
     result = {}
     if any(s['action'] not in NAV | {'png','project_export','project_save_copy'} for s in steps):
@@ -82,13 +100,54 @@ def run(session,ctx,cmd):
         a = item.copy()
         key = a.pop('action')
         try:
-            if key=='camera_move': local('cameraCommit',gesture=uuid4().hex,**a)
+            if ctx.mode!='OBJECT' and key not in ('mesh_edit','mesh_form','undo','redo','view','focus','panel'):
+                raise ValueError('mode')
+            if key=='primitive':
+                import bpy
+                actions.require(ctx.mode=='OBJECT','mode')
+                ops=bpy.ops.mesh
+                io.finished({'cylinder':ops.primitive_cylinder_add,'cone':ops.primitive_cone_add,
+                    'circle':ops.primitive_circle_add,'icosphere':ops.primitive_ico_sphere_add,
+                    'grid':ops.primitive_grid_add,'monkey':ops.primitive_monkey_add}[a['kind']]())
+                actions.commit(session,ctx,key)
+            elif key in ('mesh_form','smooth'):
+                obj=actions.editable(ctx.active_object)
+                actions.require(obj.type=='MESH' and obj.data.users==1 and not obj.data.library,'mesh')
+                if key=='mesh_form':
+                    actions.require(ctx.mode=='EDIT_MESH' and len(ctx.selected_objects)==1,'mode')
+                    actions.require(len(obj.data.vertices)<50000,'limit')
+                    local('mesh',**a)
+                else:
+                    actions.require(ctx.mode=='OBJECT','mode')
+                    for poly in obj.data.polygons: poly.use_smooth=a['enabled']
+                    obj.data.update()
+                    actions.commit(session,ctx,key)
+            elif key=='lens':
+                cam=actions.editable(ctx.scene.camera)
+                actions.require(cam.data.users==1 and not cam.data.library and not cam.data.animation_data,'camera')
+                local('lens',**a)
+            elif key=='roughness':
+                obj=actions.editable(ctx.active_object)
+                mat,node=actions.copy_material(obj)
+                try:
+                    actions.require(not node.inputs['Roughness'].is_linked,'linked')
+                    node.inputs['Roughness'].default_value=mat.roughness=a['value']
+                    actions.assign(obj,mat)
+                finally:
+                    if not mat.users:
+                        import bpy
+                        bpy.data.materials.remove(mat)
+                actions.commit(session,ctx,key)
+            elif key=='camera_move': local('cameraCommit',gesture=uuid4().hex,**a)
             elif key=='camera_select': local('stage')
             elif key=='light_add': local('add',**a)
-            elif key=='light_power':
+            elif key in ('light_power','light_color'):
                 o=actions.editable(ctx.active_object)
                 actions.require(o.type=='LIGHT' and o.data.users==1 and not o.data.library,'linked')
-                local('light',**a)
+                if key=='light_power': local('light',**a)
+                else:
+                    o.data.color=actions.color(a)
+                    actions.commit(session,ctx,key)
             elif key=='rename':
                 o=actions.editable(ctx.active_object)
                 actions.require(a['label'].strip() and len(a['label'].encode())<=63,'invalid')

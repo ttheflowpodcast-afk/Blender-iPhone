@@ -27,6 +27,11 @@ public func command(_ input: UnsafePointer<CChar>) -> UInt64 {
       let op = args.removeValue(forKey: "op") as? String,
       let rev = args.removeValue(forKey: "rev") as? Int
     else { return 0 }
+    if let line = args.removeValue(forKey: "chatFixture") as? String {
+      var parser = ChatStream()
+      guard let answer = try parser.consume(line, editing: true) else { return 0 }
+      args["actions"] = answer.actions
+    }
     return try MadarBridge.send(Request(op: op, rev: rev, values: args))
   } catch {
     print(error)

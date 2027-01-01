@@ -407,7 +407,7 @@ struct ChatLogin: Codable {
         Work on the selection unless explicitly told otherwise. Never invent UIDs.
         Creating or duplicating makes the new object active. Use flat action objects in order.
         Example [{"action":"object_create","kind":"cube"},{"action":"transform","tool":"move","axis":"X","value":2}].
-        delete targets only the currently selected object. delete, undo, redo, project_save_copy, project_export and png must each be alone. panel goes last. No scripts.
+        delete targets only the currently selected object. delete, undo, redo, project_save_copy, project_export, mp4 and png must each be alone. panel goes last. No scripts.
         """
       if fallback {
         let schema = try JSONSerialization.data(withJSONObject: parameters)

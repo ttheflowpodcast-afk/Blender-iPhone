@@ -105,7 +105,10 @@ def chat_batches(call):
            dict(action='rename',label='كرة'),dict(action='aspect',portrait=True),
            dict(action='camera_move',axis='up',value=.1)]
     yield from call('chatReview',actions=batch,**stamp(scene))
-    added=yield from call('chatEdit',actions=batch,**stamp(scene))
+    tool=dict(type='function_call',name='edit_scene',namespace='madar',status='completed',
+              arguments=json.dumps(dict(summary='تعديل',actions=batch)))
+    line='data: '+json.dumps(dict(type='response.completed',response=dict(status='completed',output=[tool])))
+    added=yield from call('chatEdit',chatFixture=line,**stamp(scene))
     assert json.loads(added['rpc'])['done']==len(batch),added['rpc']
     assert added['active']=='كرة' and added['position'][0]==2 and added['width']==1080
     assert bpy.context.active_object.active_material.diffuse_color[0]==1
@@ -116,4 +119,13 @@ def chat_batches(call):
     assert 'كرة' in bpy.context.scene.objects,restored['rpc']
     partial=yield from call('chatEdit',actions=[create,dict(action='light_power',value=5),create],**stamp(restored))
     assert json.loads(partial['rpc'])['done']==1 and json.loads(partial['rpc'])['failure']
+    detail=[dict(action='primitive',kind='cylinder'),dict(action='smooth',enabled=True),
+            dict(action='roughness',value=.3),dict(action='lens',value=45)]
+    cylinder=yield from call('chatEdit',actions=detail,**stamp(partial))
+    assert json.loads(cylinder['rpc'])['done']==4 and cylinder['lens']==45,cylinder['rpc']
+    assert bpy.context.active_object.data.polygons[0].use_smooth
+    movie=dict(action='mp4',width=320,samples=1,first=1,last=3)
+    yield from call('chatReview',actions=[movie],**stamp(cylinder))
+    yield from call('chatReview',actions=[dict(movie,last=150)],error='range',**stamp(cylinder))
+    yield from call('chatReview',actions=[dict(movie,width=663)],error='invalid',**stamp(cylinder))
     print('CHAT_BLENDER_PASS',flush=True)

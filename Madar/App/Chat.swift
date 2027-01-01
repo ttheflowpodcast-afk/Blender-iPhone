@@ -19,7 +19,8 @@ import SwiftUI
     var deleting: Bool { actions.first?["action"] as? String == "delete" }
     var canAutoApply: Bool {
       let safe: Set<String> = [
-        "object_create", "transform", "material_set", "light_add", "light_set", "camera_move",
+        "object_create", "primitive", "transform", "material_set", "light_add", "light_set",
+        "camera_move", "roughness", "lens", "light_color", "light_power", "smooth",
         "aspect", "exposure", "view", "focus", "frame_set",
       ]
       return !actions.isEmpty && actions.allSatisfy { safe.contains($0["action"] as? String ?? "") }
@@ -43,6 +44,7 @@ import SwiftUI
   @Published var editing = true
   @Published var automatic = false
   @Published var applying = false
+  @Published var filming = false
   @Published var localError: String?
   @Published var lastUsage: Int?
   @Published var totalUsage: Int?
@@ -73,7 +75,10 @@ import SwiftUI
     sharing = false
   }
   func stop() {
-    if applying { return }
+    if applying {
+      if filming { job?.cancel() }
+      return
+    }
     generation = UUID()
     job?.cancel()
     job = nil
@@ -98,7 +103,10 @@ import SwiftUI
       do { try await work() } catch {
         if id == generation && !Task.isCancelled {
           if let problem = error as? Failure {
-            localError = tr("error." + problem.error)
+            localError =
+              problem.error == "invalid"
+              ? tr("Invalid command parameters. Try one edit at a time.")
+              : tr("error." + problem.error)
           } else {
             issue = (error as? ChatIssue) ?? .network
           }
@@ -239,6 +247,48 @@ import SwiftUI
     run { [self] in await execute(turn, session, center) }
   }
 
+  // Only the native writer receives frame paths. No file data goes back to chat.
+  private func movie(_ turn: Turn, _ session: SessionModel) async throws -> URL {
+    let scene = try await session.call("chatReview", turn.fields)
+    guard let step = turn.actions.first, turn.actions.count == 1,
+      let first = step["first"] as? Int, let last = step["last"] as? Int,
+      let width = step["width"] as? Int, let samples = step["samples"] as? Int,
+      first >= scene.first, first <= last, last <= scene.last, last - first < 120,
+      [320, 480, 720, 1080].contains(width), (1...16).contains(samples)
+    else { throw Failure(error: "range") }
+    let id = UUID().uuidString
+    let exports = session.base.appendingPathComponent("Exports")
+    let folder = exports.appendingPathComponent(id)
+    let output = exports.appendingPathComponent(id + ".mp4")
+    var frames = [URL]()
+    filming = true
+    defer {
+      filming = false
+      try? FileManager.default.removeItem(at: folder)
+    }
+    for frame in first...last {
+      try Task.checkCancellation()
+      guard session.editing, turn.target == session.state.map(SceneTarget.init) else {
+        throw Failure(error: "stale")
+      }
+      live = tr("Rendering") + " \(frame-first+1) / \(last-first+1)"
+      let result = try await session.call(
+        "sequence",
+        [
+          "width": width, "samples": samples, "frame": frame, "engine": "CYCLES", "device": "CPU",
+          "job": id,
+        ])
+      guard let path = result.output, turn.target == SceneTarget(result) else {
+        throw Failure(error: "render")
+      }
+      frames.append(URL(fileURLWithPath: path))
+    }
+    try Task.checkCancellation()
+    live = tr("Encoding")
+    try await FilmWriter.encode(frames, at: output, fps: scene.fps, hevc: false)
+    return output
+  }
+
   private func execute(_ turn: Turn, _ session: SessionModel, _ center: ModelCenter) async {
     guard !Task.isCancelled, session.editing, turn.target == session.state.map(SceneTarget.init),
       turns.contains(where: { $0.id == turn.id && $0.done == nil }), !turn.actions.isEmpty
@@ -258,6 +308,16 @@ import SwiftUI
       applying = false
     }
     do {
+      if turn.actions.first?["action"] as? String == "mp4" {
+        center.trim()
+        let output = try await movie(turn, session)
+        if let i = turns.firstIndex(where: { $0.id == turn.id }) {
+          turns[i].file = output
+          turns[i].done = 1
+        }
+        feedback(.success)
+        return
+      }
       let result = try await session.call("chatEdit", turn.fields)
       guard let i = turns.firstIndex(where: { $0.id == turn.id }) else { return }
       guard let data = result.rpc?.data(using: .utf8),
@@ -275,6 +335,8 @@ import SwiftUI
         session.chatPanel = panel
         center.showing = false
       }
+    } catch is CancellationError {
+      localError = tr("Render cancelled")
     } catch {
       localError = tr("error." + ((error as? Failure)?.error ?? "failed"))
       feedback(.error)
@@ -289,6 +351,8 @@ struct MadarChatView: View {
   @State private var deletion: MadarChat.Turn?
   @State private var showUsage = false
   @State private var web = false
+  @AppStorage("madarChatPlanWelcome") private var welcomed = false
+  @State private var planAlert = false
   @ObservedObject var room: MadarChat
   private var signedIn: Bool { room.login?.token.isEmpty == false }
   var body: some View {
@@ -319,6 +383,20 @@ struct MadarChatView: View {
       Text(turn.target?.object ?? "")
     }
     .interactiveDismissDisabled(room.applying)
+    .onChange(of: signedIn, initial: true) { _, active in
+      if active && !welcomed { planAlert = true }
+    }
+    .alert("Using ChatGPT plan", isPresented: $planAlert) {
+      Button("Done") { welcomed = true }
+      Button("Manage usage") {
+        welcomed = true
+        showUsage = true
+      }
+    } message: {
+      Text(
+        "Messages and recent replies go to OpenAI and use your eligible ChatGPT plan or credits. Scene details are optional."
+      )
+    }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button {
@@ -389,7 +467,10 @@ struct MadarChatView: View {
   }
   private var conversation: some View {
     VStack(spacing: 4) {
-      Text(room.login?.email ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+      HStack {
+        Text("Using ChatGPT plan").font(.caption).foregroundStyle(.secondary)
+        Button("Manage usage") { showUsage = true }.font(.caption.bold()).frame(minHeight: 44)
+      }
       if !room.choices.isEmpty {
         Picker("Model", selection: $room.model) {
           ForEach(room.choices) { Text($0.title).tag($0.id) }
@@ -419,7 +500,8 @@ struct MadarChatView: View {
             Color.clear.frame(height: 1).id("end")
           }.padding(.horizontal, 16)
         }.scrollDismissesKeyboard(.interactively)
-          .onChange(of: room.turns.count) { _, _ in reader.scrollTo("end") }
+          .onChange(of: room.turns.last?.id) { _, _ in reader.scrollTo("end") }
+          .onChange(of: room.turns.last?.done) { _, _ in reader.scrollTo("end") }
       }
       if !room.choices.isEmpty { composer }
     }
@@ -490,7 +572,10 @@ struct MadarChatView: View {
               showUsage = false
             }
           }
-          Button("Plan and usage") { web = true }
+          Button("Manage usage") { web = true }.buttonStyle(.borderedProminent)
+          if let email = room.login?.email {
+            Text(email).font(.caption).foregroundStyle(.secondary)
+          }
         }
       }
       .navigationTitle("ChatGPT usage").navigationBarTitleDisplayMode(.inline)
@@ -523,7 +608,8 @@ struct MadarChatView: View {
         }
       }
       if room.paused {
-        Button("Limit reached") { showUsage = true }.frame(minHeight: 44)
+        Button("Manage usage") { showUsage = true }.buttonStyle(.borderedProminent).frame(
+          minHeight: 44)
       }
       HStack(alignment: .bottom, spacing: 6) {
         TextField("Message ChatGPT", text: $room.draft, axis: .vertical)
@@ -537,7 +623,7 @@ struct MadarChatView: View {
           Image(systemName: room.working ? "stop.circle.fill" : "arrow.up.circle.fill")
             .font(.title).frame(width: 44, height: 44)
         }.disabled(
-          room.applying
+          (room.applying && !room.filming)
             || (!room.working
               && (room.paused || room.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
         )
