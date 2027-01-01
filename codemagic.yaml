@@ -174,3 +174,105 @@ workflows:
       - build/logs/*-gate.log
       - build/codemagic-gate-cache/gate.tar.gz
       - build/codemagic-gate-cache/gate.sha256
+
+  blender-531-m2-staged:
+    name: Blender 5.3.1 M2 staged native build
+    instance_type: mac_mini_m2
+    max_build_duration: 105
+    environment:
+      xcode: "26.4"
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        STUDIO_STAGE: "host-llvm"
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/codemagic-stage-cache
+    scripts:
+      - name: Native M2 preflight and pinned source dependencies
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          export RUNNER_TEMP="$PWD/build/stage531-runtime"
+          mkdir -p "$RUNNER_TEMP" build/logs
+          test "$STUDIO_STAGE" = host-llvm
+          {
+            test "$(uname -sm)" = "Darwin arm64"
+            : "${CM_BUILD_ID:?Codemagic build ID required}"
+            git rev-parse HEAD
+            test "$(xcodebuild -version | head -1)" = 'Xcode 26.4.1'
+            test "$(xcrun --sdk iphoneos --show-sdk-version)" = 26.4
+            xcodebuild -version
+            df -h .
+            bash scripts/metal-preflight.sh
+            bash scripts/device.sh swift-only
+            bash scripts/check.sh
+          } 2>&1 | tee build/logs/native-stage-preflight.log
+          export GITHUB_PATH="$RUNNER_TEMP/tool-paths"
+          : > "$GITHUB_PATH"
+          for formula in autoconf automake bison dos2unix flex libtool ninja pkgconf yasm; do
+            bash scripts/mac-tool.sh "$formula"
+            while IFS= read -r path; do export PATH="$path:$PATH"; done < "$GITHUB_PATH"
+            : > "$GITHUB_PATH"
+          done
+          {
+            python3 -m venv "$RUNNER_TEMP/cmake-deps"
+            "$RUNNER_TEMP/cmake-deps/bin/python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r scripts/deps-cmake.txt
+            export PATH="$RUNNER_TEMP/cmake-deps/bin:$PATH"
+            test "$(cmake --version | head -1)" = 'cmake version 3.31.10'
+            test "$(meson --version)" = 1.9.0
+            git lfs version
+            git lfs install --skip-repo
+            bash scripts/source531.sh
+            git -C vendor/phone531 rev-parse HEAD
+          } 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
+          bash scripts/build-stage531.sh host-llvm
+      - name: Archive and validate host LLVM checkpoint
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          test "$STUDIO_STAGE" = host-llvm
+          export RUNNER_TEMP="$PWD/build/stage531-runtime"
+          export GITHUB_RUN_ID="${CM_BUILD_ID:?}" GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/host-llvm.outputs"
+          : > "$GITHUB_OUTPUT"
+          mkdir -p build/codemagic-stage-cache build/logs
+          {
+            llvm="$PWD/vendor/build_darwin/deps_arm64/Release/llvm"
+            xcrun lipo "$llvm/lib/libLLVMCore.a" -verify_arch arm64
+            test -x "$llvm/bin/clang"
+            "$llvm/bin/clang" --version
+            bash scripts/stage531.sh pack host-llvm
+            tar -xzOf "$RUNNER_TEMP/host-llvm.tar.gz" build/host-llvm.manifest | cmp - build/host-llvm.manifest
+            (cd "$RUNNER_TEMP" && shasum -a 256 host-llvm.tar.gz > host-llvm.sha256 && shasum -a 256 -c host-llvm.sha256)
+            cat "$RUNNER_TEMP/host-llvm.sha256"
+            {
+              echo "producer=$CM_BUILD_ID"
+              echo "commit=$GITHUB_SHA"
+              echo "prefix=$(pwd -P)"
+              xcodebuild -version
+              xcrun --sdk macosx --show-sdk-version
+              xcrun --sdk iphoneos --show-sdk-version
+              cat vendor/phone531/.studio-stamp
+              shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/prepare531.py scripts/source531.sh scripts/stage531.sh scripts/build-stage531.sh scripts/deps-cmake.txt scripts/phone-deps.py scripts/mac-tool.sh scripts/metal-preflight.sh
+            } > "$RUNNER_TEMP/host-llvm.inputs"
+            cat "$RUNNER_TEMP/host-llvm.inputs"
+            shasum -a 256 "$RUNNER_TEMP/host-llvm.inputs"
+            # Leave a separately downloadable checkpoint even if the cache cap is exceeded.
+            bytes=$(stat -f %z "$RUNNER_TEMP/host-llvm.tar.gz")
+            echo "Archive bytes: $bytes"
+            if [[ "$bytes" -lt 2700000000 ]]; then
+              ln "$RUNNER_TEMP/host-llvm.tar.gz" build/codemagic-stage-cache/host-llvm.tar.gz
+              cp "$RUNNER_TEMP/host-llvm.sha256" "$RUNNER_TEMP/host-llvm.inputs" build/codemagic-stage-cache/
+              echo "CACHE_CANDIDATE_WITHIN_LIMIT"
+            else
+              echo "CACHE_LIMIT_EXCEEDED_USE_ARTIFACT"
+            fi
+            (cd "$RUNNER_TEMP" && zip -0 -q host-llvm-checkpoint.zip host-llvm.tar.gz host-llvm.sha256 host-llvm.inputs)
+            unzip -tq "$RUNNER_TEMP/host-llvm-checkpoint.zip"
+            echo "HOST_LLVM_CHECKPOINT_PASS"
+          } 2>&1 | tee build/logs/host-llvm-checkpoint.log
+    artifacts:
+      - build/stage531-runtime/host-llvm-checkpoint.zip
+      - build/stage531-runtime/*.log
+      - build/logs/*.log
