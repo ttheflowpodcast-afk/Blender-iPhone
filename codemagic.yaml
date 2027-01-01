@@ -178,24 +178,94 @@ workflows:
   blender-531-m2-staged:
     name: Blender 5.3.1 M2 staged native build
     instance_type: mac_mini_m2
-    max_build_duration: 85
+    max_build_duration: 75
     environment:
       xcode: "26.4"
+      groups:
+        - blender531_artifacts
       vars:
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        STUDIO_STAGE: "host-deps"
+        STUDIO_STAGE: "ios-llvm"
     cache:
       cache_paths:
         - $CM_BUILD_DIR/build/codemagic-stage-cache
     scripts:
+      - name: Retrieve verified native checkpoints using the authenticated artifact API
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p build/codemagic-stage-cache build/logs
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, tempfile, urllib.request, urllib.parse, zipfile
+          cache = pathlib.Path("build/codemagic-stage-cache")
+          pins = (
+              ("host-llvm", "6b3795e4c0d51c3504cb52c5", 922640024,
+               "2f5646add2c6220e405da457c3ec4563b406442be6b94374b1bda0909b1ca59e", "e351d63ae3616419799dca57192995e63085826fde9b30a23b52f24ef9729c62"),
+              ("host-deps", "6b37a42dc0d51c3504cb5a10", 552953883,
+               "ab0562758c9fed4d4acfe8b7a714694eac1b4c80401e02feca304cca15156ccf", "2eaa103977d0f653e77de6d9e51699402accb5cbe44b8b2667d1d5aeec52f4bd"),
+          )
+          def digest(path):
+              with path.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          def verify(folder, name, size, sha, meta):
+              tar, inputs = folder / (name + ".tar.gz"), folder / (name + ".inputs")
+              assert tar.is_file() and inputs.is_file()
+              assert tar.stat().st_size == size and digest(tar) == sha
+              assert digest(inputs) == meta
+          for name, producer, size, sha, meta in pins:
+              try:
+                  verify(cache, name, size, sha, meta)
+              except (OSError, AssertionError):
+                  token = os.environ.get("CODEMAGIC_API_TOKEN")
+                  if not token:
+                      raise SystemExit("Missing app-level secret CODEMAGIC_API_TOKEN")
+                  try:
+                      request = urllib.request.Request("https://codemagic.io/api/v3/builds/" + producer)
+                      request.add_unredirected_header("x-auth-token", token)
+                      with urllib.request.urlopen(request, timeout=60) as response:
+                          build = json.load(response)["data"]
+                      assert build["id"] == producer and build["status"] == "finished"
+                      artifacts = [a for a in build["artifacts"] if a["name"] == name + "-checkpoint.zip"]
+                      assert len(artifacts) == 1
+                      url = artifacts[0]["short_lived_download_url"]
+                      assert urllib.parse.urlsplit(url).scheme == "https"
+                      with tempfile.TemporaryDirectory(dir=cache) as temp:
+                          work = pathlib.Path(temp)
+                          archive = work / "checkpoint.zip"
+                          # This URL is a short-lived bearer; never log it or forward the API token.
+                          with urllib.request.urlopen(url, timeout=90) as response, archive.open("wb") as target:
+                              assert urllib.parse.urlsplit(response.geturl()).scheme == "https"
+                              remaining = size + 10_000_000
+                              while chunk := response.read(1024 * 1024):
+                                  remaining -= len(chunk)
+                                  if remaining < 0:
+                                      raise ValueError("unexpected archive size")
+                                  target.write(chunk)
+                          with zipfile.ZipFile(archive) as z:
+                              members = {name + ".tar.gz", name + ".sha256", name + ".inputs"}
+                              assert set(z.namelist()) == members and len(z.namelist()) == 3
+                              assert z.getinfo(name + ".tar.gz").file_size == size
+                              assert z.getinfo(name + ".inputs").file_size < 16384
+                              assert z.getinfo(name + ".sha256").file_size < 1024
+                              for member in members:
+                                  with z.open(member) as src, (work / member).open("wb") as dst:
+                                      shutil.copyfileobj(src, dst, 1024 * 1024)
+                          verify(work, name, size, sha, meta)
+                          for member in members:
+                              os.replace(work / member, cache / member)
+                  except Exception as exc:
+                      raise SystemExit(f"Authenticated checkpoint transfer failed for {name}: {type(exc).__name__}") from None
+              print(f"CHECKPOINT_BYTES_VERIFIED {name} producer={producer} SHA256={sha}")
+          PY
       - name: Native M2 preflight and pinned source dependencies
         script: |
           #!/bin/bash
           set -euo pipefail
+          unset CODEMAGIC_API_TOKEN
           export RUNNER_TEMP="$PWD/build/stage531-runtime"
           mkdir -p "$RUNNER_TEMP" build/logs
-          test "$STUDIO_STAGE" = host-deps
+          test "$STUDIO_STAGE" = ios-llvm
           {
             test "$(uname -sm)" = "Darwin arm64"
             : "${CM_BUILD_ID:?Codemagic build ID required}"
@@ -254,28 +324,55 @@ workflows:
             "$llvm/bin/clang" --version
             echo "HOST_LLVM_RESTORE_PASS producer=$producer SHA256=$digest"
           } 2>&1 | tee "$RUNNER_TEMP/host-llvm-restore.log"
-          bash scripts/build-stage531.sh host-deps
-      - name: Archive and validate host dependencies checkpoint
-        script: |
-          #!/bin/bash
-          set -euo pipefail
-          test "$STUDIO_STAGE" = host-deps
-          export RUNNER_TEMP="$PWD/build/stage531-runtime"
-          export GITHUB_RUN_ID="${CM_BUILD_ID:?}" GITHUB_SHA="$(git rev-parse HEAD)"
-          export GITHUB_OUTPUT="$RUNNER_TEMP/host-deps.outputs"
-          : > "$GITHUB_OUTPUT"
-          mkdir -p build/codemagic-stage-cache build/logs
+          # Consume the exact successful native M2 producer, not a current-run identity.
           {
-            tools="$PWD/vendor/build_darwin/deps_arm64"
+            cache="$PWD/build/codemagic-stage-cache"
+            producer=6b37a42dc0d51c3504cb5a10
+            revision=9e816d1fd1fce91b155ae13e020546ce78ba396ee9c2fe445b6eda35daf1526d
+            digest=ab0562758c9fed4d4acfe8b7a714694eac1b4c80401e02feca304cca15156ccf
+            input_digest=2eaa103977d0f653e77de6d9e51699402accb5cbe44b8b2667d1d5aeec52f4bd
+            test -s "$cache/host-deps.tar.gz" && test -s "$cache/host-deps.inputs" || { echo "Missing verified host dependencies; stop before compilation" >&2; exit 1; }
+            test "$(shasum -a 256 "$cache/host-deps.inputs" | awk '{print $1}')" = "$input_digest"
+            test "$(shasum -a 256 "$cache/host-deps.tar.gz" | awk '{print $1}')" = "$digest"
+            {
+              echo "producer=$producer"
+              echo "commit=$revision"
+              echo "prefix=$(pwd -P)"
+              xcodebuild -version
+              xcrun --sdk macosx --show-sdk-version
+              xcrun --sdk iphoneos --show-sdk-version
+              cat vendor/phone531/.studio-stamp
+              shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/prepare531.py scripts/source531.sh scripts/stage531.sh scripts/build-stage531.sh scripts/deps-cmake.txt scripts/phone-deps.py scripts/mac-tool.sh scripts/metal-preflight.sh
+            } > "$RUNNER_TEMP/host-deps.expected-inputs"
+            cmp "$RUNNER_TEMP/host-deps.expected-inputs" "$cache/host-deps.inputs"
+            ln "$cache/host-deps.tar.gz" "$RUNNER_TEMP/host-deps.tar.gz"
+            GITHUB_RUN_ID="$producer" GITHUB_SHA="$revision" STAGE_SHA256="$digest" bash scripts/stage531.sh restore host-deps
             python="$PWD/vendor/phone531/lib/macos_arm64/python/bin/python3.13"
             xcrun lipo "$python" -verify_arch arm64
             "$python" --version
-            "$tools/Release/python/bin/meson" --version
-            "$tools/Release/ispc/bin/ispc" --version
-            bash scripts/stage531.sh pack host-deps
-            tar -xzOf "$RUNNER_TEMP/host-deps.tar.gz" build/host-deps.manifest | cmp - build/host-deps.manifest
-            (cd "$RUNNER_TEMP" && shasum -a 256 host-deps.tar.gz > host-deps.sha256 && shasum -a 256 -c host-deps.sha256)
-            cat "$RUNNER_TEMP/host-deps.sha256"
+            "$PWD/vendor/build_darwin/deps_arm64/Release/ispc/bin/ispc" --version
+            echo "HOST_DEPS_RESTORE_PASS producer=$producer SHA256=$digest"
+          } 2>&1 | tee "$RUNNER_TEMP/host-deps-restore.log"
+          bash scripts/build-stage531.sh ios-llvm
+      - name: Archive and validate iPhoneOS LLVM checkpoint
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          unset CODEMAGIC_API_TOKEN
+          test "$STUDIO_STAGE" = ios-llvm
+          export RUNNER_TEMP="$PWD/build/stage531-runtime"
+          export GITHUB_RUN_ID="${CM_BUILD_ID:?}" GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/ios-llvm.outputs"
+          : > "$GITHUB_OUTPUT"
+          mkdir -p build/codemagic-stage-cache build/logs
+          {
+            llvm="$PWD/vendor/build_ios/deps_arm64/Release/llvm"
+            xcrun lipo "$llvm/lib/libLLVMCore.a" -verify_arch arm64
+            test -s "$llvm/lib/libLLVMCore.a"
+            bash scripts/stage531.sh pack ios-llvm
+            tar -xzOf "$RUNNER_TEMP/ios-llvm.tar.gz" build/ios-llvm.manifest | cmp - build/ios-llvm.manifest
+            (cd "$RUNNER_TEMP" && shasum -a 256 ios-llvm.tar.gz > ios-llvm.sha256 && shasum -a 256 -c ios-llvm.sha256)
+            cat "$RUNNER_TEMP/ios-llvm.sha256"
             {
               echo "producer=$CM_BUILD_ID"
               echo "commit=$GITHUB_SHA"
@@ -285,27 +382,27 @@ workflows:
               xcrun --sdk iphoneos --show-sdk-version
               cat vendor/phone531/.studio-stamp
               shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/prepare531.py scripts/source531.sh scripts/stage531.sh scripts/build-stage531.sh scripts/deps-cmake.txt scripts/phone-deps.py scripts/mac-tool.sh scripts/metal-preflight.sh
-            } > "$RUNNER_TEMP/host-deps.inputs"
-            cat "$RUNNER_TEMP/host-deps.inputs"
-            shasum -a 256 "$RUNNER_TEMP/host-deps.inputs"
+            } > "$RUNNER_TEMP/ios-llvm.inputs"
+            cat "$RUNNER_TEMP/ios-llvm.inputs"
+            shasum -a 256 "$RUNNER_TEMP/ios-llvm.inputs"
             # Leave a separately downloadable checkpoint even if the cache cap is exceeded.
-            bytes=$(stat -f %z "$RUNNER_TEMP/host-deps.tar.gz")
+            bytes=$(stat -f %z "$RUNNER_TEMP/ios-llvm.tar.gz")
             echo "Archive bytes: $bytes"
-            prior_bytes=$(stat -f %z build/codemagic-stage-cache/host-llvm.tar.gz)
+            prior_bytes=$(($(stat -f %z build/codemagic-stage-cache/host-llvm.tar.gz) + $(stat -f %z build/codemagic-stage-cache/host-deps.tar.gz)))
             total=$((bytes + prior_bytes))
             echo "Aggregate checkpoint bytes: $total"
             if [[ "$total" -lt 2700000000 ]]; then
-              ln "$RUNNER_TEMP/host-deps.tar.gz" build/codemagic-stage-cache/host-deps.tar.gz
-              cp "$RUNNER_TEMP/host-deps.sha256" "$RUNNER_TEMP/host-deps.inputs" build/codemagic-stage-cache/
+              ln "$RUNNER_TEMP/ios-llvm.tar.gz" build/codemagic-stage-cache/ios-llvm.tar.gz
+              cp "$RUNNER_TEMP/ios-llvm.sha256" "$RUNNER_TEMP/ios-llvm.inputs" build/codemagic-stage-cache/
               echo "CACHE_CANDIDATE_WITHIN_LIMIT"
             else
               echo "CACHE_LIMIT_EXCEEDED_USE_ARTIFACT"
             fi
-            (cd "$RUNNER_TEMP" && zip -0 -q host-deps-checkpoint.zip host-deps.tar.gz host-deps.sha256 host-deps.inputs)
-            unzip -tq "$RUNNER_TEMP/host-deps-checkpoint.zip"
-            echo "HOST_DEPS_CHECKPOINT_PASS"
-          } 2>&1 | tee build/logs/host-deps-checkpoint.log
+            (cd "$RUNNER_TEMP" && zip -0 -q ios-llvm-checkpoint.zip ios-llvm.tar.gz ios-llvm.sha256 ios-llvm.inputs)
+            unzip -tq "$RUNNER_TEMP/ios-llvm-checkpoint.zip"
+            echo "IOS_LLVM_CHECKPOINT_PASS"
+          } 2>&1 | tee build/logs/ios-llvm-checkpoint.log
     artifacts:
-      - build/stage531-runtime/host-deps-checkpoint.zip
+      - build/stage531-runtime/ios-llvm-checkpoint.zip
       - build/stage531-runtime/*.log
       - build/logs/*.log
