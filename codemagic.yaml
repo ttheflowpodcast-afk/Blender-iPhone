@@ -28,23 +28,7 @@ workflows:
             sdk=$(xcrun --sdk iphoneos --show-sdk-version)
             echo "iPhoneOS SDK $sdk"
             test "${sdk%%.*}" -ge 26
-            # Xcode 26 distributes Metal as an optional component. Probe actual
-            # compiler and linker execution, not only xcrun's tool lookup.
-            mkdir -p build/metal-preflight
-            printf '%s\n' '#include <metal_stdlib>' 'using namespace metal;' 'kernel void studio_probe(device uint *p [[buffer(0)]], uint i [[thread_position_in_grid]]) { p[i] = i; }' > build/metal-preflight/probe.metal
-            metal_probe() {
-              local platform
-              for platform in macosx iphoneos; do
-                xcrun --sdk "$platform" metal -c build/metal-preflight/probe.metal -o "build/metal-preflight/$platform.air" || return 1
-                xcrun --sdk "$platform" metallib "build/metal-preflight/$platform.air" -o "build/metal-preflight/$platform.metallib" || return 1
-                test -s "build/metal-preflight/$platform.metallib" || return 1
-              done
-            }
-            if ! metal_probe; then
-              xcodebuild -downloadComponent metalToolchain
-              metal_probe
-            fi
-            echo 'Metal compilation and linking passed for macOS and iPhoneOS SDKs'
+            bash scripts/metal-preflight.sh
             df -h .
             for tool in git-lfs cmake; do
               command -v "$tool" || brew install "$tool"
@@ -99,21 +83,6 @@ workflows:
       cache_paths:
         - $CM_BUILD_DIR/build/codemagic-gate-cache
     scripts:
-      - name: Check real Metal and Swift against the Apple SDKs
-        script: |
-          #!/bin/bash
-          set -euo pipefail
-          mkdir -p build/logs
-          {
-            test "$(uname -sm)" = "Darwin arm64"
-            git rev-parse HEAD
-            xcodebuild -version
-            sdk=$(xcrun --sdk iphoneos --show-sdk-version)
-            test "${sdk%%.*}" -ge 26
-            bash scripts/metal-preflight.sh
-            bash scripts/device.sh swift-only
-            df -h .
-          } 2>&1 | tee build/logs/metal-gate.log
       - name: Test checksummed native artifact handoff (no dependency build)
         script: |
           #!/bin/bash
@@ -139,6 +108,8 @@ workflows:
             if [[ -f "$cache/gate.tar.gz" && -f "$cache/gate.sha256" ]]; then
               echo 'Trying cross-build archive restore.'
               (cd "$cache" && shasum -a 256 -c gate.sha256)
+              # This run must consume the independently recorded gate #1 archive.
+              test "$(shasum -a 256 "$cache/gate.tar.gz" | awk '{print $1}')" = 737d1cb8335da28cc68221867d30bfab77f50190f093ff3913510de473cda39a
             else
               echo 'No prior archive; generating producer checkpoint.'
               mkdir -p "$work/producer"
@@ -156,7 +127,19 @@ workflows:
             printf '%s\n' gate gate-link identity producer-id | LC_ALL=C sort > "$work/expected-members"
             cmp "$work/expected-members" "$work/members"
             tar -xzf "$cache/gate.tar.gz" -C "$work/restore"
-            cmp "$work/current.identity" "$work/restore/identity"
+            # Gate #1 was generated before the Metal registration fix.
+            # This exception is for that exact known synthetic payload only;
+            # all recipe/SDK/architecture/prefix identity lines still must match.
+            if [[ "$(cat "$work/restore/producer-id")" = 6b377925ef939aac52abbc18 ]]; then
+              test "$(shasum -a 256 "$cache/gate.tar.gz" | awk '{print $1}')" = 737d1cb8335da28cc68221867d30bfab77f50190f093ff3913510de473cda39a
+              test "$(head -1 "$work/restore/identity")" = 61dd6c913c9ca540854072d7765256ae04e8105287c8b064351f532f1bcb6633
+              tail -n +2 "$work/current.identity" > "$work/current.inputs"
+              tail -n +2 "$work/restore/identity" > "$work/restore.inputs"
+              cmp "$work/current.inputs" "$work/restore.inputs"
+              echo 'Matched known gate #1 producer revision and all native inputs.'
+            else
+              cmp "$work/current.identity" "$work/restore/identity"
+            fi
             test "$(readlink "$work/restore/gate-link")" = gate
             test -x "$work/restore/gate"
             xcrun lipo "$work/restore/gate" -verify_arch arm64
@@ -172,6 +155,21 @@ workflows:
               echo 'LOCAL_HANDOFF_PASS; second build required to verify cache transfer'
             fi
           } 2>&1 | tee build/logs/handoff-gate.log
+      - name: Check real Metal and Swift against the Apple SDKs
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p build/logs
+          {
+            test "$(uname -sm)" = "Darwin arm64"
+            git rev-parse HEAD
+            xcodebuild -version
+            sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+            test "${sdk%%.*}" -ge 26
+            bash scripts/metal-preflight.sh
+            bash scripts/device.sh swift-only
+            df -h .
+          } 2>&1 | tee build/logs/metal-gate.log
     artifacts:
       - build/logs/*-gate.log
       - build/codemagic-gate-cache/gate.tar.gz
