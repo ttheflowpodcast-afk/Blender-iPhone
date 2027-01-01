@@ -114,6 +114,9 @@ def run():
     yield from assistant(call)
     from regression import chat_batches
     yield from chat_batches(call)
+    if os.environ.get("MADAR_CHAT_ALL")=="1":
+        from chat_extended import exercise
+        yield from exercise(call)
     guest.rename(base/'Documents'/'Madar')
     print('GUEST_ROOT_PASS',flush=True)
     print('EVENT_LOOP_PASS',flush=True)
