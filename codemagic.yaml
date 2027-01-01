@@ -86,3 +86,93 @@ workflows:
       - dist/Blender-5.3.1-iPhone-unsigned.ipa
       - dist/Blender-5.3.1.sha256
       - build/logs/*.log
+
+  blender-531-metal-gate:
+    name: Blender 5.3.1 M2 Metal and handoff gate
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      xcode: "26.4"
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/codemagic-gate-cache
+    scripts:
+      - name: Check real Metal and Swift against the Apple SDKs
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          mkdir -p build/logs
+          {
+            test "$(uname -sm)" = "Darwin arm64"
+            git rev-parse HEAD
+            xcodebuild -version
+            sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+            test "${sdk%%.*}" -ge 26
+            bash scripts/metal-preflight.sh
+            bash scripts/device.sh swift-only
+            df -h .
+          } 2>&1 | tee build/logs/metal-gate.log
+      - name: Test checksummed native artifact handoff (no dependency build)
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          cache="$PWD/build/codemagic-gate-cache"
+          work=$(mktemp -d "${TMPDIR:-/tmp}/studio-handoff.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$cache" build/logs
+          {
+            : "${CM_BUILD_ID:?Codemagic build ID required}"
+            identity() {
+              git rev-parse HEAD
+              uname -sm
+              pwd -P
+              xcodebuild -version
+              xcrun --sdk macosx --show-sdk-version
+              xcrun --sdk iphoneos --show-sdk-version
+              shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/source531.sh scripts/deps-cmake.txt scripts/stage531.sh scripts/build-stage531.sh
+            }
+            identity > "$work/current.identity"
+            # A cached archive must match the current architecture, SDK, checkout
+            # prefix, source revision and exact recipe inputs; do not trust a mismatch.
+            if [[ -f "$cache/gate.tar.gz" && -f "$cache/gate.sha256" ]]; then
+              echo 'Trying cross-build archive restore.'
+              (cd "$cache" && shasum -a 256 -c gate.sha256)
+            else
+              echo 'No prior archive; generating producer checkpoint.'
+              mkdir -p "$work/producer"
+              cp "$work/current.identity" "$work/producer/identity"
+              printf '%s\n' "$CM_BUILD_ID" > "$work/producer/producer-id"
+              printf '%s\n' 'int main(void) { return 0; }' > "$work/gate.c"
+              xcrun --sdk macosx clang -arch arm64 "$work/gate.c" -o "$work/producer/gate"
+              ln -s gate "$work/producer/gate-link"
+              COPYFILE_DISABLE=1 tar -czf "$cache/gate.tar.gz" -C "$work/producer" identity producer-id gate gate-link
+              (cd "$cache" && shasum -a 256 gate.tar.gz > gate.sha256)
+            fi
+            mkdir "$work/restore"
+            # Check membership before extraction. Only this fixed synthetic payload is valid.
+            tar -tzf "$cache/gate.tar.gz" | LC_ALL=C sort > "$work/members"
+            printf '%s\n' gate gate-link identity producer-id | LC_ALL=C sort > "$work/expected-members"
+            cmp "$work/expected-members" "$work/members"
+            tar -xzf "$cache/gate.tar.gz" -C "$work/restore"
+            cmp "$work/current.identity" "$work/restore/identity"
+            test "$(readlink "$work/restore/gate-link")" = gate
+            test -x "$work/restore/gate"
+            xcrun lipo "$work/restore/gate" -verify_arch arm64
+            "$work/restore/gate-link"
+            producer=$(cat "$work/restore/producer-id")
+            test -n "$producer"
+            echo "Producer build: $producer"
+            echo "Consumer build: $CM_BUILD_ID"
+            (cd "$cache" && cat gate.sha256)
+            if [[ "$producer" != "$CM_BUILD_ID" ]]; then
+              echo 'CROSS_BUILD_HANDOFF_PASS'
+            else
+              echo 'LOCAL_HANDOFF_PASS; second build required to verify cache transfer'
+            fi
+          } 2>&1 | tee build/logs/handoff-gate.log
+    artifacts:
+      - build/logs/*-gate.log
+      - build/codemagic-gate-cache/gate.tar.gz
+      - build/codemagic-gate-cache/gate.sha256
