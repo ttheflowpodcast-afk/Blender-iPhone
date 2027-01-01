@@ -178,13 +178,13 @@ workflows:
   blender-531-m2-staged:
     name: Blender 5.3.1 M2 staged native build
     instance_type: mac_mini_m2
-    max_build_duration: 105
+    max_build_duration: 85
     environment:
       xcode: "26.4"
       vars:
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        STUDIO_STAGE: "host-llvm"
+        STUDIO_STAGE: "host-deps"
     cache:
       cache_paths:
         - $CM_BUILD_DIR/build/codemagic-stage-cache
@@ -195,7 +195,7 @@ workflows:
           set -euo pipefail
           export RUNNER_TEMP="$PWD/build/stage531-runtime"
           mkdir -p "$RUNNER_TEMP" build/logs
-          test "$STUDIO_STAGE" = host-llvm
+          test "$STUDIO_STAGE" = host-deps
           {
             test "$(uname -sm)" = "Darwin arm64"
             : "${CM_BUILD_ID:?Codemagic build ID required}"
@@ -226,26 +226,56 @@ workflows:
             bash scripts/source531.sh
             git -C vendor/phone531 rev-parse HEAD
           } 2>&1 | tee "$RUNNER_TEMP/toolchain.log"
-          bash scripts/build-stage531.sh host-llvm
-      - name: Archive and validate host LLVM checkpoint
+          # Consume the exact successful native M2 producer, not a current-run identity.
+          {
+            cache="$PWD/build/codemagic-stage-cache"
+            producer=6b3795e4c0d51c3504cb52c5
+            revision=4a64b5418929bb24cc1e663cabd7323e8ae3f7e4d91fe43fb3c546fa85a9ec1e
+            digest=2f5646add2c6220e405da457c3ec4563b406442be6b94374b1bda0909b1ca59e
+            input_digest=e351d63ae3616419799dca57192995e63085826fde9b30a23b52f24ef9729c62
+            test -s "$cache/host-llvm.tar.gz" && test -s "$cache/host-llvm.inputs" || { echo "Missing verified host LLVM cache; stop before compilation" >&2; exit 1; }
+            test "$(shasum -a 256 "$cache/host-llvm.inputs" | awk '{print $1}')" = "$input_digest"
+            test "$(shasum -a 256 "$cache/host-llvm.tar.gz" | awk '{print $1}')" = "$digest"
+            {
+              echo "producer=$producer"
+              echo "commit=$revision"
+              echo "prefix=$(pwd -P)"
+              xcodebuild -version
+              xcrun --sdk macosx --show-sdk-version
+              xcrun --sdk iphoneos --show-sdk-version
+              cat vendor/phone531/.studio-stamp
+              shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/prepare531.py scripts/source531.sh scripts/stage531.sh scripts/build-stage531.sh scripts/deps-cmake.txt scripts/phone-deps.py scripts/mac-tool.sh scripts/metal-preflight.sh
+            } > "$RUNNER_TEMP/host-llvm.expected-inputs"
+            cmp "$RUNNER_TEMP/host-llvm.expected-inputs" "$cache/host-llvm.inputs"
+            ln "$cache/host-llvm.tar.gz" "$RUNNER_TEMP/host-llvm.tar.gz"
+            GITHUB_RUN_ID="$producer" GITHUB_SHA="$revision" STAGE_SHA256="$digest" bash scripts/stage531.sh restore host-llvm
+            llvm="$PWD/vendor/build_darwin/deps_arm64/Release/llvm"
+            xcrun lipo "$llvm/lib/libLLVMCore.a" -verify_arch arm64
+            "$llvm/bin/clang" --version
+            echo "HOST_LLVM_RESTORE_PASS producer=$producer SHA256=$digest"
+          } 2>&1 | tee "$RUNNER_TEMP/host-llvm-restore.log"
+          bash scripts/build-stage531.sh host-deps
+      - name: Archive and validate host dependencies checkpoint
         script: |
           #!/bin/bash
           set -euo pipefail
-          test "$STUDIO_STAGE" = host-llvm
+          test "$STUDIO_STAGE" = host-deps
           export RUNNER_TEMP="$PWD/build/stage531-runtime"
           export GITHUB_RUN_ID="${CM_BUILD_ID:?}" GITHUB_SHA="$(git rev-parse HEAD)"
-          export GITHUB_OUTPUT="$RUNNER_TEMP/host-llvm.outputs"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/host-deps.outputs"
           : > "$GITHUB_OUTPUT"
           mkdir -p build/codemagic-stage-cache build/logs
           {
-            llvm="$PWD/vendor/build_darwin/deps_arm64/Release/llvm"
-            xcrun lipo "$llvm/lib/libLLVMCore.a" -verify_arch arm64
-            test -x "$llvm/bin/clang"
-            "$llvm/bin/clang" --version
-            bash scripts/stage531.sh pack host-llvm
-            tar -xzOf "$RUNNER_TEMP/host-llvm.tar.gz" build/host-llvm.manifest | cmp - build/host-llvm.manifest
-            (cd "$RUNNER_TEMP" && shasum -a 256 host-llvm.tar.gz > host-llvm.sha256 && shasum -a 256 -c host-llvm.sha256)
-            cat "$RUNNER_TEMP/host-llvm.sha256"
+            tools="$PWD/vendor/build_darwin/deps_arm64"
+            python="$PWD/vendor/phone531/lib/macos_arm64/python/bin/python3.13"
+            xcrun lipo "$python" -verify_arch arm64
+            "$python" --version
+            "$tools/Release/python/bin/meson" --version
+            "$tools/Release/ispc/bin/ispc" --version
+            bash scripts/stage531.sh pack host-deps
+            tar -xzOf "$RUNNER_TEMP/host-deps.tar.gz" build/host-deps.manifest | cmp - build/host-deps.manifest
+            (cd "$RUNNER_TEMP" && shasum -a 256 host-deps.tar.gz > host-deps.sha256 && shasum -a 256 -c host-deps.sha256)
+            cat "$RUNNER_TEMP/host-deps.sha256"
             {
               echo "producer=$CM_BUILD_ID"
               echo "commit=$GITHUB_SHA"
@@ -255,24 +285,27 @@ workflows:
               xcrun --sdk iphoneos --show-sdk-version
               cat vendor/phone531/.studio-stamp
               shasum -a 256 blender.lock.json port/Blender-5.3.1-ios.patch scripts/prepare531.py scripts/source531.sh scripts/stage531.sh scripts/build-stage531.sh scripts/deps-cmake.txt scripts/phone-deps.py scripts/mac-tool.sh scripts/metal-preflight.sh
-            } > "$RUNNER_TEMP/host-llvm.inputs"
-            cat "$RUNNER_TEMP/host-llvm.inputs"
-            shasum -a 256 "$RUNNER_TEMP/host-llvm.inputs"
+            } > "$RUNNER_TEMP/host-deps.inputs"
+            cat "$RUNNER_TEMP/host-deps.inputs"
+            shasum -a 256 "$RUNNER_TEMP/host-deps.inputs"
             # Leave a separately downloadable checkpoint even if the cache cap is exceeded.
-            bytes=$(stat -f %z "$RUNNER_TEMP/host-llvm.tar.gz")
+            bytes=$(stat -f %z "$RUNNER_TEMP/host-deps.tar.gz")
             echo "Archive bytes: $bytes"
-            if [[ "$bytes" -lt 2700000000 ]]; then
-              ln "$RUNNER_TEMP/host-llvm.tar.gz" build/codemagic-stage-cache/host-llvm.tar.gz
-              cp "$RUNNER_TEMP/host-llvm.sha256" "$RUNNER_TEMP/host-llvm.inputs" build/codemagic-stage-cache/
+            prior_bytes=$(stat -f %z build/codemagic-stage-cache/host-llvm.tar.gz)
+            total=$((bytes + prior_bytes))
+            echo "Aggregate checkpoint bytes: $total"
+            if [[ "$total" -lt 2700000000 ]]; then
+              ln "$RUNNER_TEMP/host-deps.tar.gz" build/codemagic-stage-cache/host-deps.tar.gz
+              cp "$RUNNER_TEMP/host-deps.sha256" "$RUNNER_TEMP/host-deps.inputs" build/codemagic-stage-cache/
               echo "CACHE_CANDIDATE_WITHIN_LIMIT"
             else
               echo "CACHE_LIMIT_EXCEEDED_USE_ARTIFACT"
             fi
-            (cd "$RUNNER_TEMP" && zip -0 -q host-llvm-checkpoint.zip host-llvm.tar.gz host-llvm.sha256 host-llvm.inputs)
-            unzip -tq "$RUNNER_TEMP/host-llvm-checkpoint.zip"
-            echo "HOST_LLVM_CHECKPOINT_PASS"
-          } 2>&1 | tee build/logs/host-llvm-checkpoint.log
+            (cd "$RUNNER_TEMP" && zip -0 -q host-deps-checkpoint.zip host-deps.tar.gz host-deps.sha256 host-deps.inputs)
+            unzip -tq "$RUNNER_TEMP/host-deps-checkpoint.zip"
+            echo "HOST_DEPS_CHECKPOINT_PASS"
+          } 2>&1 | tee build/logs/host-deps-checkpoint.log
     artifacts:
-      - build/stage531-runtime/host-llvm-checkpoint.zip
+      - build/stage531-runtime/host-deps-checkpoint.zip
       - build/stage531-runtime/*.log
       - build/logs/*.log
