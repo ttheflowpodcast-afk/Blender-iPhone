@@ -9,6 +9,7 @@ printf '%s\n' '#include <metal_stdlib>' 'using namespace metal;' 'kernel void st
 metal_probe() {
   local platform
   for platform in macosx iphoneos; do
+    rm -f "$platform.air" "$platform.metallib" || return 1
     xcrun --sdk "$platform" metal -c probe.metal -o "$platform.air" || return 1
     xcrun --sdk "$platform" metallib "$platform.air" -o "$platform.metallib" || return 1
     test -s "$platform.metallib" || return 1
@@ -19,7 +20,7 @@ metal_probe() {
 metal_ready() {
   local attempt
   for attempt in 1 2 3 4; do
-    xcrun --kill-cache
+    xcrun --kill-cache || return 1
     if metal_probe; then
       return 0
     fi
@@ -36,7 +37,7 @@ if ! metal_probe; then
     xcodebuild -downloadComponent metalToolchain -exportPath "$work/component"
     test -s "$work/component/metalToolchain.dmg"
     xcodebuild -importComponent metalToolchain "$work/component/metalToolchain.dmg"
-    metal_ready
+    metal_ready || { echo "Metal Toolchain still unavailable after import" >&2; exit 1; }
   fi
 fi
 echo 'Metal compilation and linking passed for macOS and iPhoneOS SDKs'
