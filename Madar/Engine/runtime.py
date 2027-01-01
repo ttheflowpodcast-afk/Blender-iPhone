@@ -80,7 +80,7 @@ def tick():
                     return .04
                 result=session.apply(ctx,cmd)
                 pending=token,result
-                if session.initial or cmd['op'] in ('undo','redo'):
+                if session.initial or cmd['op'] in ('undo','redo','chatEdit'):
                     return .04
             token,extra=pending
             reply=session.snapshot(ctx)

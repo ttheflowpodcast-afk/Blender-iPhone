@@ -188,6 +188,10 @@ class Session:
             return {}
         if op == 'remoteFrame':
             return self.gateway.frame(ctx,self,cmd)
+        if op in ('chatTools','chatReview','chatEdit'):
+            from . import chat
+            if op=='chatTools': return chat.catalog(ctx,cmd.get('share') is True)
+            return chat.run(self,ctx,cmd)
         if op == 'gateway':
             return self.gateway.command(ctx,self,cmd)
         if op in ('open','new','close'):

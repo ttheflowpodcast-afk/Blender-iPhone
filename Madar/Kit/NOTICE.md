@@ -1,4 +1,4 @@
-# Madar 2.0.3 (203) · iPhone development build
+# Madar 2.0.4 (204) · iPhone development build
 
 Madar is an independent, modified distribution. Blender Foundation does not sponsor or endorse it. Blender is copyright its contributors. Preserve all upstream notices and licenses. See the accompanying GNU GPL texts and individual SPDX statements.
 

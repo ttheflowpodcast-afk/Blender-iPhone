@@ -47,6 +47,7 @@ func feedback(_ event: UINotificationFeedbackGenerator.FeedbackType? = nil) {
   @Published var projects = [Project]()
   @Published var editing = false
   @Published var panel = Panel.model
+  @Published var chatPanel: Panel?
   @Published var error: String?
   weak var models: ModelCenter?
   @Published var importing = false

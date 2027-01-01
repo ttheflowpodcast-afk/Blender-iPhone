@@ -81,3 +81,39 @@ def assistant(call):
     yield from call('undo')
     assert len(bpy.data.lights)==before
     print('PROPOSAL_PREVIEW_UNDO_PASS',flush=True)
+
+
+def chat_batches(call):
+    import json
+    import bpy
+    scene=yield from call('new',discard=True)
+    def stamp(s):
+        return dict(target=s['active'],uid=s['activeID'],document=s['file'],
+                    mutation=s['mutation'],frame=s['frame'])
+    tools=json.loads((yield from call('chatTools'))['rpc'])
+    assert 'objects' not in tools
+    shared=json.loads((yield from call('chatTools',share=True))['rpc'])
+    assert len(shared['objects'])==3
+    create=dict(action='object_create',kind='sphere')
+    delete=dict(action='delete')
+    for bad,reason in [([create,delete],'invalid'),([create,dict(action='open')],'unsupported'),
+                       ([create,dict(delete,path='/tmp')],'invalid'),([dict(create,uid=8)],'invalid')]:
+        yield from call('chatEdit',actions=bad,error=reason,**stamp(scene))
+    assert len(bpy.context.scene.objects)==3
+    batch=[create,dict(action='transform',axis='X',tool='move',value=2),
+           dict(action='material_set',r=1,g=0,b=0,roughness=.4,metallic=.2),
+           dict(action='rename',label='كرة'),dict(action='aspect',portrait=True),
+           dict(action='camera_move',axis='up',value=.1)]
+    yield from call('chatReview',actions=batch,**stamp(scene))
+    added=yield from call('chatEdit',actions=batch,**stamp(scene))
+    assert json.loads(added['rpc'])['done']==len(batch),added['rpc']
+    assert added['active']=='كرة' and added['position'][0]==2 and added['width']==1080
+    assert bpy.context.active_object.active_material.diffuse_color[0]==1
+    yield from call('chatEdit',actions=[delete],error='stale',**stamp(scene))
+    removed=yield from call('chatEdit',actions=[delete],**stamp(added))
+    assert json.loads(removed['rpc'])['backup'] and len(bpy.context.scene.objects)==3
+    restored=yield from call('chatEdit',actions=[dict(action='undo')],**stamp(removed))
+    assert 'كرة' in bpy.context.scene.objects,restored['rpc']
+    partial=yield from call('chatEdit',actions=[create,dict(action='light_power',value=5),create],**stamp(restored))
+    assert json.loads(partial['rpc'])['done']==1 and json.loads(partial['rpc'])['failure']
+    print('CHAT_BLENDER_PASS',flush=True)

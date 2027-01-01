@@ -112,6 +112,8 @@ def run():
         yield from maps(call,os.environ['MADAR_DEPTH'])
     from regression import assistant
     yield from assistant(call)
+    from regression import chat_batches
+    yield from chat_batches(call)
     guest.rename(base/'Documents'/'Madar')
     print('GUEST_ROOT_PASS',flush=True)
     print('EVENT_LOOP_PASS',flush=True)

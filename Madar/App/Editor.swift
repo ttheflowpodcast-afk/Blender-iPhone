@@ -216,6 +216,17 @@ struct Editor: View {
       }
     }
     .onChange(of: model.panel) { _, _ in model.playing = false }
+    .onChange(of: model.chatPanel) { _, next in
+      guard let tab = next else { return }
+      model.chatPanel = nil
+      cancelDrag()
+      if model.panel == .camera && tab != .camera { model.send("view", ["kind":"PERSP"]) }
+      if tab == .camera { model.send("view", ["kind":"CAMERA"]) }
+      inspector = tab == .materials || tab == .export || tab == .model
+      collapsed = false
+      widePanel = false
+      model.panel = tab
+    }
     .sheet(isPresented: $browser) { ObjectBrowser(scene: scene).environmentObject(model) }
     .fullScreenCover(isPresented: $nodes) { NodeGraph().environmentObject(model) }
     .alert("Transform by", isPresented: $entry) {

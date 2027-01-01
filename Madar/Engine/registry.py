@@ -7,7 +7,7 @@ import re
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
 META = "io.modelcontextprotocol/"
-INFO = {"name":"Madar","version":"2.0.3"}
+INFO = {"name":"Madar","version":"2.0.4"}
 CAPS = {"tools":{}, "resources":{}, "prompts":{}}
 def digest(value):
     return hashlib.sha256(json.dumps(value, allow_nan=False, sort_keys=True,

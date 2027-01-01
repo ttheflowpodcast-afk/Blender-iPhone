@@ -6,6 +6,10 @@ enum ChatIssue: String, Error {
   case identity = "Could not verify the ChatGPT account."
   case network = "Connection interrupted. Check your network and try again."
   case limit = "Usage limit reached. Check your ChatGPT plan."
+  case unavailable = "ChatGPT could not check usage. Try again later."
+  case rate = "Too many requests. Wait before retrying."
+  case capability = "This request is unsupported. Try another model."
+  case invalidEdit = "Invalid edit. Nothing was sent to Blender."
   case session = "Sign in again to renew this session."
   case incomplete = "Reply incomplete. No changes were applied."
   case storage = "Keychain unavailable. Credentials stay in memory only."
@@ -54,35 +58,97 @@ enum ChatContract {
     else { throw ChatIssue.identity }
     return sub
   }
-  static func event(_ line: String) throws -> (String, Bool)? {
+  static func problem(_ row: [String: Any], status: Int = 0) -> ChatIssue {
+    let response = row["response"] as? [String: Any] ?? row
+    let error = response["error"] as? [String: Any] ?? response
+    switch error["code"] as? String {
+    case "subscription_sharing_usage_limit_exceeded", "usage_limit_exceeded": return .limit
+    case "subscription_sharing_usage_unavailable": return .unavailable
+    case "subscription_sharing_unsupported_capability": return .capability
+    case "rate_limit_exceeded": return .rate
+    default:
+      switch status {
+      case 400, 422: return .capability
+      case 401: return .session
+      case 403: return .access
+      case 429: return .rate
+      case 503: return .unavailable
+      case 0: return .incomplete
+      default: return .network
+      }
+    }
+  }
+}
+
+struct ChatAnswer {
+  var text = ""
+  var actions = [[String: Any]]()
+  var usage: Int?
+}
+
+struct ChatStream {
+  private(set) var text = ""
+  private var calls = [[String: Any]]()
+  private var refused = false
+
+  mutating func consume(_ line: String, editing: Bool, fallback: Bool = false) throws -> ChatAnswer?
+  {
     guard line.hasPrefix("data:") else { return nil }
     let data = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-    guard data != "[DONE]",
+    guard data.utf8.count <= 2_097_152,
       let row = try? JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any],
       let kind = row["type"] as? String
     else { throw ChatIssue.incomplete }
     switch kind {
-    case "response.completed": return ("", true)
     case "response.output_text.delta", "response.refusal.delta":
-      return (row["delta"] as? String ?? "", false)
+      if kind == "response.refusal.delta" { refused = true }
+      text += row["delta"] as? String ?? ""
+      guard text.utf8.count <= 96000 else { throw ChatIssue.incomplete }
+    case "response.output_item.done":
+      if let item = row["item"] as? [String: Any], item["type"] as? String == "function_call" {
+        guard calls.isEmpty else { throw ChatIssue.invalidEdit }
+        calls.append(item)
+      }
     case "response.failed", "error", "response.incomplete":
-      throw data.contains("usage_limit") || data.contains("rate_limit")
-        ? ChatIssue.limit : ChatIssue.incomplete
-    default: return nil
+      throw ChatContract.problem(row)
+    case "response.completed":
+      guard let response = row["response"] as? [String: Any],
+        response["status"] as? String == "completed",
+        response["error"] == nil || response["error"] is NSNull
+      else { throw ChatIssue.incomplete }
+      let usage = response["usage"] as? [String: Any]
+      let tokens = usage?["total_tokens"] as? Int
+      var reply = ChatAnswer(
+        text: text, usage: tokens.flatMap { (0...100_000_000).contains($0) ? $0 : nil })
+      let output = response["output"] as? [[String: Any]] ?? []
+      let final = output.filter { $0["type"] as? String == "function_call" }
+      if !final.isEmpty { calls = final }
+      var raw = ""
+      if !calls.isEmpty {
+        guard editing, !refused, !fallback, calls.count == 1, let call = calls.first,
+          call["name"] as? String == "edit_scene",
+          (call["namespace"] as? String ?? "madar") == "madar",
+          (call["status"] as? String ?? "completed") == "completed",
+          let arguments = call["arguments"] as? String
+        else { throw ChatIssue.invalidEdit }
+        raw = arguments
+      } else if editing && fallback && !refused {
+        raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      } else {
+        guard !text.isEmpty else { throw ChatIssue.incomplete }
+        return reply
+      }
+      guard raw.utf8.count < 32768,
+        let content = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any],
+        let summary = content["summary"] as? String, summary.count <= 1600,
+        let actions = content["actions"] as? [[String: Any]], actions.count <= 12,
+        !summary.isEmpty, actions.allSatisfy({ $0["action"] is String })
+      else { throw ChatIssue.invalidEdit }
+      reply.text = summary
+      reply.actions = actions
+      return reply
+    default: break
     }
-  }
-  static func proposal(_ text: String) -> [MadarToolRegistry.Step]? {
-    guard let line = text.split(separator: "\n").last, line.hasPrefix("MADAR "),
-      line.utf8.count < 500,
-      let list = try? JSONDecoder().decode(
-        [MadarToolRegistry.Step].self,
-        from: Data(line.dropFirst(6).utf8)), (1...3).contains(list.count),
-      Set(list.map { $0.action.rawValue }).count == list.count,
-      list.allSatisfy({
-        $0.valid && $0.amount.rounded() == $0.amount && $0.amount >= 0
-          && ($0.action != .dolly || $0.amount >= 1)
-      })
-    else { return nil }
-    return list
+    return nil
   }
 }
