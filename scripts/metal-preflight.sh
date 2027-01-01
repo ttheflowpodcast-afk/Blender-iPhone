@@ -14,8 +14,29 @@ metal_probe() {
     test -s "$platform.metallib" || return 1
   done
 }
+# A downloaded component may not be visible to xcrun immediately on a fresh
+# runner. Refresh the tool lookup and allow a bounded registration window.
+metal_ready() {
+  local attempt
+  for attempt in 1 2 3 4; do
+    xcrun --kill-cache
+    if metal_probe; then
+      return 0
+    fi
+    echo "Metal toolchain not ready (probe $attempt/4)"
+    if [[ "$attempt" != 4 ]]; then sleep 5; fi
+  done
+  return 1
+}
 if ! metal_probe; then
   xcodebuild -downloadComponent metalToolchain
-  metal_probe
+  if ! metal_ready; then
+    # Apple's documented separate download/import flow, only on failure.
+    mkdir -p "$work/component"
+    xcodebuild -downloadComponent metalToolchain -exportPath "$work/component"
+    test -s "$work/component/metalToolchain.dmg"
+    xcodebuild -importComponent metalToolchain "$work/component/metalToolchain.dmg"
+    metal_ready
+  fi
 fi
 echo 'Metal compilation and linking passed for macOS and iPhoneOS SDKs'
